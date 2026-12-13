@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light" data-fs="2">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>천산 성경 — 읽기·역본 대조·메모</title>
+<meta name="description" content="성경 66권을 읽고, 여러 역본을 나란히 대조하며, 형광펜과 나만의 메모를 남기는 천산중앙교회 성경 읽기 앱">
+<meta name="theme-color" content="#24456e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="천산 성경">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<div id="app">
+
+  <header id="topbar">
+    <button id="btnToc" class="toc-btn" type="button" aria-label="성경 목차 열기">
+      <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h10M18 6h2M18 12h2M18 18h2"/></svg>
+      <span id="tocLabel">창세기 1장</span>
+      <svg viewBox="0 0 24 24" class="ic small" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="top-actions">
+      <button id="btnInstall" class="install-btn" type="button" aria-label="앱 설치">
+        <svg viewBox="0 0 24 24" class="ic small" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></svg>
+        <span>앱 설치</span>
+      </button>
+      <button id="btnSearch" class="icon-btn" type="button" aria-label="성경 찾기">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+      </button>
+      <button id="btnNotes" class="icon-btn" type="button" aria-label="메모와 형광펜 모아 보기">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>
+        <span id="noteBadge" class="badge" hidden>0</span>
+      </button>
+      <button id="btnSettings" class="icon-btn" type="button" aria-label="설정">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="15" cy="7" r="1.9"/><circle cx="9" cy="12" r="1.9"/><circle cx="15" cy="17" r="1.9"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="toolbar">
+    <div class="nav-arrows">
+      <button id="btnPrev" class="icon-btn" type="button" aria-label="이전 장">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <button id="btnNext" class="icon-btn" type="button" aria-label="다음 장">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+    <div class="seg" id="viewSeg" role="group" aria-label="보기 단수">
+      <button type="button" data-view="1" class="on">1단</button>
+      <button type="button" data-view="2">2단</button>
+      <button type="button" data-view="3">3단</button>
+    </div>
+    <button id="btnVersions" class="ver-btn" type="button" aria-label="역본 선택">
+      <span id="verLabel">개역개정</span>
+      <svg viewBox="0 0 24 24" class="ic small" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+  </div>
+
+  <main id="reader" tabindex="-1">
+    <div id="chapterHead" class="chapter-head"></div>
+    <div id="verseList" class="verse-list" aria-live="polite"></div>
+    <div id="chapterFoot" class="chapter-foot"></div>
+  </main>
+
+  <button id="btnExitPure" class="exit-pure" type="button" hidden>순수 읽기 종료</button>
+</div>
+
+<!-- ───────────── 목차(3단) ───────────── -->
+<section id="toc" class="overlay" aria-hidden="true" role="dialog" aria-label="성경 목차">
+  <div class="toc-head">
+    <div class="toc-title">목차 검색 <span class="muted small">성경본문</span></div>
+    <button class="icon-btn close" data-close="toc" type="button" aria-label="닫기">
+      <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <form class="toc-find" id="tocFind" autocomplete="off">
+    <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+    <input id="tocFindInput" type="search" inputmode="text" placeholder="장절로 바로 가기 — 창 1:1, 요 3:16, 시 23" aria-label="장절 직접 입력">
+    <button type="submit" class="go">이동</button>
+  </form>
+  <div class="toc-cols">
+    <div class="toc-col books" aria-label="성경 66권">
+      <div class="col-head">성경</div>
+      <div class="col-scroll" id="bookList"></div>
+    </div>
+    <div class="toc-col chaps" aria-label="장">
+      <div class="col-head">장</div>
+      <div class="col-scroll" id="chapList"></div>
+    </div>
+    <div class="toc-col verses" aria-label="절">
+      <div class="col-head">절</div>
+      <div class="col-scroll" id="versePickList"></div>
+    </div>
+  </div>
+  <div class="toc-foot">
+    <div class="toc-sel">
+      <span id="tocSelText">창세기 1장</span>
+      <button id="tocSelClear" class="clear" type="button" aria-label="초성 지우기" hidden>
+        <svg viewBox="0 0 24 24" class="ic small" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <button id="tocOpen" class="open" type="button">열기</button>
+    </div>
+    <div class="keypad" id="keypad" role="group" aria-label="한글 초성 키패드"></div>
+  </div>
+</section>
+
+<!-- ───────────── 절 메모/형광펜 ───────────── -->
+<section id="verseSheet" class="sheet" aria-hidden="true" role="dialog" aria-label="절 메모">
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <div>
+        <div id="vsRef" class="vs-ref">창세기 1:1</div>
+        <div id="vsVer" class="vs-ver">개역개정</div>
+      </div>
+      <button class="icon-btn" data-close="verseSheet" type="button" aria-label="닫기">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="vsText" class="vs-text"></div>
+    <div class="hl-row">
+      <span class="hl-label">형광펜</span>
+      <div class="hl-dots" id="hlDots"></div>
+    </div>
+    <label class="memo-label" for="vsMemo">나의 메모 <span class="muted">— 연구·은혜 나눔</span></label>
+    <textarea id="vsMemo" rows="4" placeholder="이 말씀에서 붙드신 것, 연구한 내용, 기도 제목을 적어 두세요."></textarea>
+    <div class="sheet-actions">
+      <button id="vsDelete" class="ghost danger" type="button" hidden>지우기</button>
+      <span class="grow"></span>
+      <button id="vsCopy" class="ghost" type="button">복사</button>
+      <button id="vsSave" class="primary" type="button">저장</button>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 역본 선택 ───────────── -->
+<section id="verSheet" class="sheet" aria-hidden="true" role="dialog" aria-label="역본 선택">
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <div>
+        <div class="vs-ref">역본 선택</div>
+        <div class="vs-ver" id="verHint">2·3단에서는 역본을 3개까지 고를 수 있습니다</div>
+      </div>
+      <button class="icon-btn" data-close="verSheet" type="button" aria-label="닫기">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="verList" class="ver-list"></div>
+    <div class="sheet-actions">
+      <button id="verReset" class="ghost" type="button">기본값</button>
+      <span class="grow"></span>
+      <button id="verDone" class="primary" type="button">적용</button>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 메모 모아 보기 ───────────── -->
+<section id="notesSheet" class="sheet wide" aria-hidden="true" role="dialog" aria-label="메모 모아 보기">
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <div>
+        <div class="vs-ref">나의 메모 · 형광펜</div>
+        <div class="vs-ver" id="notesCount">0개</div>
+      </div>
+      <button class="icon-btn" data-close="notesSheet" type="button" aria-label="닫기">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="notes-tools">
+      <input id="notesSearch" type="search" placeholder="구절·말씀·메모 검색" aria-label="메모 검색">
+      <div class="seg small" id="notesSort" role="group" aria-label="정렬">
+        <button type="button" data-sort="recent" class="on">최신순</button>
+        <button type="button" data-sort="book">성경순</button>
+      </div>
+    </div>
+    <div id="notesList" class="notes-list"></div>
+    <div class="notes-backup">
+      <button id="btnExportJson" class="ghost" type="button">JSON 백업</button>
+      <button id="btnExportTxt" class="ghost" type="button">TXT 내보내기</button>
+      <button id="btnImportJson" class="ghost" type="button">불러오기</button>
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 성경 찾기 ───────────── -->
+<section id="searchSheet" class="sheet wide" aria-hidden="true" role="dialog" aria-label="성경 찾기">
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <div>
+        <div class="vs-ref">성경 찾기</div>
+        <div class="vs-ver">장절 이동 · 내 기록 · 저장된 본문 · 대한성서공회 검색</div>
+      </div>
+      <button class="icon-btn" data-close="searchSheet" type="button" aria-label="닫기">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <form id="searchForm" class="search-form" autocomplete="off">
+      <input id="searchInput" type="search" placeholder="창 1:1 · 사랑 · 시 23" aria-label="검색어">
+      <button type="submit" class="primary">찾기</button>
+    </form>
+    <div id="searchBody" class="search-body"></div>
+  </div>
+</section>
+
+<!-- ───────────── 설정 ───────────── -->
+<section id="setSheet" class="sheet" aria-hidden="true" role="dialog" aria-label="설정">
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <div><div class="vs-ref">설정</div><div class="vs-ver">읽기 환경과 앱</div></div>
+      <button class="icon-btn" data-close="setSheet" type="button" aria-label="닫기">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">테마</div>
+      <div class="seg theme" id="themeSeg" role="group" aria-label="테마">
+        <button type="button" data-theme="light" class="on">라이트</button>
+        <button type="button" data-theme="sepia">세피아</button>
+        <button type="button" data-theme="dark">다크</button>
+      </div>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">글자 크기</div>
+      <div class="seg fs" id="fsSeg" role="group" aria-label="글자 크기">
+        <button type="button" data-fs="1">작게</button>
+        <button type="button" data-fs="2" class="on">보통</button>
+        <button type="button" data-fs="3">크게</button>
+        <button type="button" data-fs="4">아주 크게</button>
+      </div>
+    </div>
+
+    <div class="set-group rows">
+      <button id="btnPure" class="set-row" type="button">
+        <span>순수 읽기 모드</span><span class="muted">툴바를 숨기고 본문만</span>
+      </button>
+      <button id="btnInstall2" class="set-row" type="button">
+        <span>앱 설치</span><span class="muted">홈 화면에 추가</span>
+      </button>
+      <button id="btnCacheInfo" class="set-row" type="button">
+        <span>저장된 본문</span><span class="muted" id="cacheInfo">확인 중…</span>
+      </button>
+    </div>
+
+    <div class="set-about">
+      <b>천산 성경</b> · 읽기·역본 대조·메모<br>
+      성경 본문은 대한성서공회·Bible Hub·독일성서공회·bolls.life에서 실시간으로 불러오며 앱에 내장하지 않습니다.<br>
+      <span class="muted">v1.0 · 천산중앙교회</span>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 앱 설치 안내 ───────────── -->
+<section id="installSheet" class="sheet" aria-hidden="true" role="dialog" aria-label="앱 설치 안내">
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <div><div class="vs-ref">앱 설치</div><div class="vs-ver">홈 화면에 추가하면 앱처럼 열립니다</div></div>
+      <button class="icon-btn" data-close="installSheet" type="button" aria-label="닫기">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="installBody" class="install-body"></div>
+  </div>
+</section>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="./data/books.js"></script>
+<script src="./js/store.js"></script>
+<script src="./js/api.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="천산 성경">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2e5588"/>
+      <stop offset="1" stop-color="#16304e"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <path d="M256 150c-28-16-66-24-104-24-10 0-18 8-18 18v196c0 10 8 18 18 18 38 0 76 8 104 24 28-16 66-24 104-24 10 0 18-8 18-18V144c0-10-8-18-18-18-38 0-76 8-104 24z"
+        fill="#f7f3e8" opacity=".96"/>
+  <path d="M256 150v208" stroke="#c9b98f" stroke-width="10" stroke-linecap="round"/>
+  <path d="M256 96v56M232 118h48" stroke="#e9d9a8" stroke-width="12" stroke-linecap="round"/>
+  <g stroke="#8fa8c4" stroke-width="9" stroke-linecap="round" opacity=".85">
+    <path d="M176 196h48M176 232h56M176 268h40"/>
+    <path d="M288 196h48M288 232h56M288 268h40"/>
+  </g>
+</svg>

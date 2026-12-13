@@ -1,0 +1,17 @@
+{
+  "name": "천산 성경 — 읽기·역본 대조·메모",
+  "short_name": "천산 성경",
+  "description": "성경 66권을 읽고, 개역개정·새번역·공동번역·개역한글·ESV·원어(BHS/NA28)를 나란히 대조하며, 형광펜과 나만의 메모를 남기는 성경 읽기 앱",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#24456e",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
