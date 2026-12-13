@@ -39,10 +39,12 @@
 
   /* ───────────────── 상태 ───────────────── */
   var DEFAULT_VERS = ['GAE', 'SAENEW', 'ORIG'];
+  var SPEEDS = [1, 1.2, 0.8, 1.5];          // 낭독 배속(0.8x~1.5x)
   var S = {
     book: 'GEN', chap: 1, verse: 0,
     view: 1, versions: DEFAULT_VERS.slice(),
-    theme: 'light', fs: 2, pure: false, notesSort: 'recent'
+    theme: 'light', fs: 2, pure: false, notesSort: 'recent',
+    voice: 'f', speed: 1
   };
   (function restore() {
     var s = ST.loadSettings();
@@ -56,11 +58,13 @@
     if (['light', 'sepia', 'dark'].indexOf(s.theme) >= 0) S.theme = s.theme;
     if ([1, 2, 3, 4].indexOf(+s.fs) >= 0) S.fs = +s.fs;
     if (s.notesSort === 'book') S.notesSort = 'book';
+    if (s.voice === 'f' || s.voice === 'm') S.voice = s.voice;
+    if (SPEEDS.indexOf(+s.speed) >= 0) S.speed = +s.speed;
   })();
   function saveSettings() {
     ST.saveSettings({
       book: S.book, chap: S.chap, verse: S.verse, view: S.view, versions: S.versions,
-      theme: S.theme, fs: S.fs, notesSort: S.notesSort
+      theme: S.theme, fs: S.fs, notesSort: S.notesSort, voice: S.voice, speed: S.speed
     });
   }
 
@@ -159,6 +163,7 @@
     var b = byCode[code];
     if (!b) return;
     chap = Math.min(Math.max(1, chap || 1), b.n);
+    var chapterChanged = (code !== S.book || chap !== S.chap);
     S.book = code; S.chap = chap;
     if (verse) S.verse = Math.min(Math.max(1, verse), b.v[chap - 1]);
     else if (opts.keepVerse !== true) S.verse = 0;
@@ -166,6 +171,7 @@
     token++;
     loaded = {};
     lastHeading = '';
+    if (chapterChanged) PLAYER.onNavigate(code, chap);   // 낭독 중에 다른 장으로 넘어가면 플레이어도 따라간다
     updateChrome();
     renderSkeleton();
     loadAll(token);
@@ -216,6 +222,18 @@
     var st = el('span', '', '불러오는 중…');
     st.id = 'chStatus';
     meta.appendChild(st);
+    var listen = el('button', 'listen-chip' + (hasAudio(S.book, S.chap) ? '' : ' alt'));
+    listen.type = 'button';
+    listen.setAttribute('aria-label', hasAudio(S.book, S.chap) ? 'AI 성우로 이 장 듣기' : '기기 음성으로 이 장 듣기');
+    listen.innerHTML = '<svg viewBox="0 0 24 24" class="ic tiny" aria-hidden="true">' +
+      '<path d="M4 9.5v5h3.2L12 18.5V5.5L7.2 9.5H4z"/><path d="M16 9.2a4 4 0 0 1 0 5.6M18.6 6.6a7.4 7.4 0 0 1 0 10.8"/></svg>' +
+      '<span>' + (hasAudio(S.book, S.chap) ? 'AI 성우로 듣기' : '기기 음성으로 듣기') + '</span>';
+    listen.addEventListener('click', function () {
+      var p = PLAYER.state();
+      if (p.visible && p.code === S.book && p.chap === S.chap) { PLAYER.toggle(); return; }
+      PLAYER.open(S.book, S.chap, S.verse || 1);
+    });
+    meta.appendChild(listen);
     head.appendChild(meta);
 
     var vl = $('verseList');
@@ -457,21 +475,543 @@
     });
   }
 
-  function neighbor(delta) {
-    var b = byCode[S.book];
-    var chap = S.chap + delta;
-    if (chap < 1) {
+  function neighbor(delta) { return stepRef(S.book, S.chap, delta); }
+
+  // 책 경계를 넘어가며 앞뒤 장을 찾는다 (첫 장·마지막 장은 null)
+  function stepRef(code, chap, delta) {
+    var b = byCode[code];
+    if (!b) return null;
+    var c = chap + delta;
+    if (c < 1) {
       if (b.i === 0) return null;
       var pb = BOOKS[b.i - 1];
       return { code: pb.c, chap: pb.n };
     }
-    if (chap > b.n) {
+    if (c > b.n) {
       if (b.i === BOOKS.length - 1) return null;
       var nb = BOOKS[b.i + 1];
       return { code: nb.c, chap: 1 };
     }
-    return { code: b.c, chap: chap };
+    return { code: code, chap: c };
   }
+
+  /* ───────────────── 낭독 · AI 성우 MP3 설정 ─────────────────
+   * 통독 5기 앱이 GitHub Pages 에 올려 둔 개역개정 음원(장마다 남/여 2종)을 그대로 쓴다.
+   * 파일 이름 규칙: GAE_{책코드}_{장3자리}_{f|m}.mp3
+   * 새 주차 음원(tongdok-audio-3 등)을 올리면 아래 sources 에 한 줄만 더하면
+   * 그 장부터 자동으로 AI 성우로 재생되고, 음원이 없는 장은 기기 음성으로 이어진다.
+   */
+  var AUDIO = {
+    version: 'GAE',
+    file: function (code, chap, voice) { return 'GAE_' + code + '_' + pad3(chap) + '_' + voice + '.mp3'; },
+    sources: [
+      // 1~10주차 · 창세기 1장 ~ 역대하 25장 (392장 × 남/여)
+      { base: 'https://cheonsan1.github.io/tongdok-audio-1/', from: 'GEN.1', to: 'JOS.15' },
+      { base: 'https://cheonsan1.github.io/tongdok-audio-2/', from: 'JOS.16', to: '2CH.25' }
+      // 11~25주차(역대하 26장 ~ 계시록 22장, 797장) 음원을 올리면 아래 주석을 풀면 됩니다.
+      // { base: 'https://cheonsan1.github.io/tongdok-audio-3/', from: '2CH.26', to: 'REV.22' }
+    ]
+  };
+  function pad3(n) { return n < 10 ? '00' + n : (n < 100 ? '0' + n : '' + n); }
+  function refOrder(ref) {
+    var m = /^([A-Z0-9]+)\.(\d+)$/.exec(String(ref || ''));
+    if (!m) return -1;
+    var b = byCode[m[1]];
+    return b ? b.i * 1000 + (+m[2]) : -1;
+  }
+  function audioSource(code, chap) {
+    var b = byCode[code];
+    if (!b) return null;
+    var o = b.i * 1000 + chap;
+    for (var i = 0; i < AUDIO.sources.length; i++) {
+      var s = AUDIO.sources[i];
+      if (o >= refOrder(s.from) && o <= refOrder(s.to)) return s;
+    }
+    return null;
+  }
+  function hasAudio(code, chap) { return !!audioSource(code, chap); }
+  function audioUrl(code, chap, voice) {
+    var s = audioSource(code, chap);
+    return s ? s.base + AUDIO.file(code, chap, voice || S.voice) : '';
+  }
+
+  /* ───────────────── 낭독 플레이어 (AI 성우 MP3 + 기기 음성 대체) ───────────────── */
+  var PLAYER = (function () {
+    var audio = $('cbAudio');
+    var speech = window.speechSynthesis || null;
+
+    var P = { code: '', chap: 0, verse: 1, mode: 'mp3', playing: false, ready: false, why: '' };
+    var marks = [], timingKey = '', timingIdx = -1, timingFlat = false, verseTotal = 0;
+    var speaking = null, token = 0, pendingSeek = 0, pendingNav = '';
+    var seeking = false, lastUserScroll = 0;
+
+    function active() { return $('player') && !$('player').hidden; }
+
+    /* 이 장에서 낭독할 한국어 본문: 개역개정 → 지금 보고 있는 한국어 역본 → 개역개정 받아 오기 */
+    function koRec(code, chap) {
+      var b = byCode[code];
+      if (!b) return null;
+      var rec = loaded[API.cacheKey('GAE', b, chap)];
+      if (rec && rec.verses && rec.verses.length) return rec;
+      var list = [];
+      S.versions.forEach(function (k) {
+        var r = API.activeVersion(k, b);
+        if (list.indexOf(r) < 0) list.push(r);
+      });
+      for (var i = 0; i < list.length; i++) {
+        var v = API.VERSIONS[list[i]];
+        if (!v || v.lang !== 'ko') continue;
+        rec = loaded[API.cacheKey(list[i], b, chap)];
+        if (rec && rec.verses && rec.verses.length) return rec;
+      }
+      return null;
+    }
+    function koVerses(code, chap) {
+      var rec = koRec(code, chap);
+      if (rec) return Promise.resolve(rec.verses);
+      var b = byCode[code];
+      return API.getChapter('GAE', b, chap).then(function (r) { return (r && r.verses) || []; });
+    }
+    function verseCount(code, chap) {
+      var b = byCode[code];
+      if (!b) return 0;
+      var n = (b.v && b.v[chap - 1]) || 0;
+      var rec = koRec(code, chap);
+      if (rec && rec.verses.length) {
+        var last = rec.verses[rec.verses.length - 1];
+        var maxV = (last && last.verse) || rec.verses.length;
+        if (maxV > n) n = maxV;
+      }
+      return n || 1;
+    }
+
+    function label() { return P.code ? chapterLabel(P.code, P.chap) : '낭독'; }
+    // 보고 있는 화면에 한국어 역본이 없으면(원어·영어 단독) 무엇을 읽는지 알려 준다
+    function koreanShown() {
+      if (S.book !== P.code) return true;
+      var list = resolvedList();
+      for (var i = 0; i < list.length; i++) {
+        var v = API.VERSIONS[list[i]];
+        if (v && v.lang === 'ko') return true;
+      }
+      return false;
+    }
+    function subText() {
+      var src = P.mode === 'speech' ? '기기 음성(대체)' : 'AI 성우 · ' + (S.voice === 'f' ? '여성' : '남성');
+      return src + ' · ' + (P.verse || 1) + '/' + (verseTotal || 1) + '절' +
+        (koreanShown() ? '' : ' · 개역개정 낭독') + (P.why ? ' · ' + P.why : '');
+    }
+    function progress() {
+      if (P.mode !== 'mp3') return verseTotal ? Math.min(1, (P.verse - 1) / verseTotal) : 0;
+      if (!audio.duration) return 0;
+      return Math.min(1, audio.currentTime / audio.duration);
+    }
+    function render() {
+      if (!$('player')) return;
+      $('plPlay').textContent = P.playing ? '❚❚' : '▶';
+      $('plPlay').setAttribute('aria-label', P.playing ? '일시정지' : '재생');
+      $('plTitle').textContent = label();
+      $('plSub').textContent = subText();
+      $('plSub').classList.toggle('alt', P.mode === 'speech');
+      $('plSpeed').textContent = S.speed.toFixed(1) + 'x';
+      $('plVoice').textContent = S.voice === 'f' ? '여성' : '남성';
+      $('plVoice').classList.toggle('alt', P.mode === 'speech');
+      $('plSeek').disabled = P.mode === 'speech' || !P.ready;
+      var pr = progress();
+      if (!seeking) $('plSeek').value = String(Math.round(pr * 1000));
+      $('plSeekBar').style.width = (pr * 100) + '%';
+    }
+    function show(on) {
+      $('player').hidden = !on;
+      document.body.classList.toggle('player-on', !!on);
+    }
+
+    /* ── 지금 읽는 절 표시 ── */
+    function clearMark() {
+      var els = document.querySelectorAll('.reading-now');
+      for (var i = 0; i < els.length; i++) els[i].classList.remove('reading-now');
+    }
+    function markVerse(verse) {
+      if (S.book !== P.code || S.chap !== P.chap) return;
+      var row = activeRows[verse];
+      if (!row) return;
+      if (row.classList.contains('reading-now')) return;
+      clearMark();
+      row.classList.add('reading-now');
+      // 사용자가 방금 직접 스크롤했으면 잉시 따라가지 않는다
+      if (Date.now() - lastUserScroll < 4500) return;
+      var r = row.getBoundingClientRect();
+      var vh = window.innerHeight;
+      if (r.top > 110 && r.bottom < vh - 170) return;   // 이미 화면 안에 있으면 그대로
+      var top = r.top + window.scrollY - vh * 0.36;
+      try { window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); }
+      catch (e) { window.scrollTo(0, Math.max(0, top)); }
+    }
+
+    /* ── 오디오 준비 ── */
+    // MP3 한 장 안에서 지금 읽는 절을 찾기 위한 예상 시간표.
+    // 제목 낭독(~2.5초) + 절마다 글자 수 + 절 사이 쉼(0.65초)의 비중을 재생 길이에 맞춰 편다.
+    // marks 는 절 번호로 찾는다(marks[절번-1]) — 개역개정에 없는 절 번호가 있어도 어긋나지 않게.
+    function buildTiming() {
+      if (!audio.duration) return;
+      var key = P.code + '.' + P.chap;
+      if (timingKey === key && !timingFlat) return;
+      var rec = koRec(P.code, P.chap);
+      var list = rec && rec.verses.length ? rec.verses : null;
+      var total = verseTotal || 1;
+      var ws = [], nums = [], sum = 2.5;
+      if (list) {
+        for (var i = 0; i < list.length; i++) {
+          nums.push(list[i].verse || (i + 1));
+          var w = Math.max(12, String(list[i].text || '').length) * 0.2 + 0.65;
+          ws.push(w);
+          sum += w;
+        }
+      } else {
+        for (var j = 1; j <= total; j++) { nums.push(j); ws.push(1); sum += 1; }   // 글자 수를 모르면 고르게
+      }
+      var scale = audio.duration / sum, t = 2.5 * scale;
+      marks = [];
+      for (var k = 0; k < ws.length; k++) {
+        var s = t;
+        t += ws[k] * scale;
+        marks[nums[k] - 1] = { s: s, e: t };
+      }
+      timingFlat = !list;
+      timingKey = key;
+      timingIdx = -1;
+    }
+    function verseAt(t) {
+      for (var k = 0; k < marks.length; k++) {
+        if (marks[k] && t < marks[k].e) return k + 1;
+      }
+      for (var m = marks.length - 1; m >= 0; m--) { if (marks[m]) return m + 1; }
+      return 0;
+    }
+
+    function startMp3() {
+      token++;
+      speaking = null;
+      try { audio.pause(); } catch (e) {}
+      if (speech) { try { speech.cancel(); } catch (e) {} }
+      P.mode = 'mp3';
+      P.ready = false;
+      P.why = '';
+      timingKey = ''; marks = []; timingIdx = -1; timingFlat = false;
+      var v = P.verse > 1 ? P.verse : 0;
+      audio.src = audioUrl(P.code, P.chap, S.voice);
+      audio.playbackRate = S.speed;
+      audio.muted = false;
+      audio.volume = 1;
+      pendingSeek = v;
+      try { audio.load(); } catch (e) {}
+      P.playing = true;
+      render();
+      var pr = audio.play();
+      if (pr && pr.then) {
+        pr.then(function () { audio.muted = false; audio.volume = 1; audio.playbackRate = S.speed; })
+          .catch(function (err) { onBlocked(err); });
+      }
+    }
+
+    function onBlocked(err) {
+      var name = (err && err.name) || '';
+      if (name === 'NotAllowedError') {
+        P.playing = false;
+        render();
+      }
+      toast(name === 'NotAllowedError'
+        ? '소리가 막혀 있습니다. 아이폰은 옆면 무음 스위치를 확인하시고, 카카오톡 안이면 사파리·크롬으로 열어 주세요.'
+        : '음원을 재생하지 못했습니다. 잠시 뒤 다시 눌러 주세요.', 3200);
+    }
+
+    function startSpeech(why) {
+      token++;
+      var my = token;
+      try { audio.pause(); } catch (e) {}
+      if (speech) { try { speech.cancel(); } catch (e) {} }
+      speaking = null;
+      P.mode = 'speech';
+      P.ready = true;
+      P.why = why || '';
+      P.playing = true;
+      try { audio.removeAttribute('src'); } catch (e) {}
+      verseTotal = verseCount(P.code, P.chap);
+      render();
+      koVerses(P.code, P.chap).then(function (list) {
+        if (my !== token) return;
+        if (!list || !list.length) throw new Error('empty');
+        verseTotal = (list[list.length - 1].verse || list.length);
+        var start = Math.min(Math.max(1, P.verse), verseTotal);
+        speaking = { list: list, i: start - 1 };
+        speakNext();
+        render();
+      }).catch(function () {
+        if (my !== token) return;
+        P.playing = false;
+        render();
+        toast('낭독할 본문을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.', 3000);
+      });
+    }
+
+    // iOS 사파리는 긴 문장을 한 번에 읽히면 15초즘 끊긴다 → 절 하나씩 끊어 읽는다
+    function speakNext() {
+      if (!speaking || !P.playing) return;
+      if (!speech) { P.playing = false; render(); toast('이 기기에서는 음성 낭독을 지원하지 않습니다.', 3000); return; }
+      var L = speaking;
+      if (L.i >= L.list.length) { speaking = null; chapterEnd(); return; }
+      var v = L.list[L.i];
+      P.verse = v.verse;
+      renderSub();
+      markVerse(P.verse);
+      var u = new SpeechSynthesisUtterance(v.text);
+      u.lang = 'ko-KR';
+      u.rate = Math.min(2, Math.max(0.5, S.speed));
+      var all = speech.getVoices() || [];
+      var ko = all.filter(function (x) { return /^ko/i.test(x.lang); });
+      if (ko.length) {
+        u.voice = ko.filter(function (x) { return /female|yuna|sora|heami|유나|소라|지아|서연/i.test(x.name); })[0] || ko[0];
+      }
+      u.onend = function () {
+        if (!P.playing || speaking !== L) return;
+        L.i++;
+        speakNext();
+      };
+      u.onerror = function (ev) {
+        if (!P.playing || speaking !== L) return;
+        var e = (ev && ev.error) || '';
+        if (e === 'interrupted' || e === 'canceled') return;
+        P.playing = false;
+        render();
+        toast(ko.length ? '음성 낭독이 중단되었습니다.'
+          : '이 기기에 한국어 음성이 없습니다. 아이폰은 설정 › 손쉬운 사용 › 콘텐츠 말하기에서 한국어 음성을 내려받을 수 있습니다.', 4600);
+      };
+      try { speech.speak(u); } catch (e) {
+        P.playing = false;
+        render();
+        toast('음성 낭독을 시작하지 못했습니다.', 3000);
+      }
+    }
+    function renderSub() { if ($('plSub')) $('plSub').textContent = subText(); }
+
+    function setChapter(code, chap, verse) {
+      P.code = code;
+      P.chap = chap;
+      P.verse = Math.max(1, verse || 1);
+      P.why = '';
+      timingKey = ''; timingFlat = false; marks = []; timingIdx = -1;
+      verseTotal = verseCount(code, chap);
+      if (audioUrl(code, chap, S.voice)) startMp3();
+      else startSpeech('');
+    }
+
+    function open(code, chap, verse) {
+      if (!byCode[code]) return;
+      show(true);
+      setChapter(code, chap, verse);
+    }
+
+    function stop() {
+      token++;
+      P.playing = false;
+      try { audio.pause(); } catch (e) {}
+      if (speech) { try { speech.cancel(); } catch (e) {} }
+      speaking = null;
+      pendingSeek = 0;
+      timingIdx = -1;
+      clearMark();
+      render();
+    }
+    function close() {
+      stop();
+      pendingNav = '';
+      try { audio.removeAttribute('src'); } catch (e) {}
+      show(false);
+    }
+
+    function chapterEnd() {
+      // 메모·설정 시트를 보고 있으면 배경 본문을 바꾸지 않고 멈춘다
+      if (document.querySelector('.overlay.open, .sheet.open')) { P.playing = false; render(); return; }
+      var nx = stepRef(P.code, P.chap, 1);
+      if (!nx) { P.playing = false; render(); toast('성경 마지막 장까지 다 읽었습니다.', 2600); return; }
+      goTo(nx.code, nx.chap, 1);
+    }
+    function goTo(code, chap, verse) {
+      pendingNav = code + '.' + chap;
+      P.playing = true;
+      if (S.book === code && S.chap === chap) { pendingNav = ''; setChapter(code, chap, verse || 1); return; }
+      navigate(code, chap);          // navigate() → onNavigate() 가 setChapter 를 부른다
+    }
+
+    function seekVerse(n) {
+      n = Math.min(Math.max(1, n), verseTotal || 1);
+      P.verse = n;
+      if (P.mode === 'mp3') {
+        var m = marks[n - 1];
+        if (P.ready && m) {
+          try { audio.currentTime = m.s + 0.05; } catch (e) {}
+          timingIdx = n - 1;
+          markVerse(n);
+          if (!P.playing) toggle();
+        } else pendingSeek = n;
+      } else if (speaking) {
+        try { speech.cancel(); } catch (e) {}
+        speaking.i = n - 1;
+        P.playing = true;
+        speakNext();
+      }
+      render();
+    }
+    function stepVerse(dir) {
+      if (!active()) return;
+      var n = (P.verse || 1) + dir;
+      if (n < 1) {
+        var pr = stepRef(P.code, P.chap, -1);
+        if (pr) goTo(pr.code, pr.chap, 1);
+        else toast('첫 장 첫 절입니다.', 2000);
+        return;
+      }
+      if (n > verseTotal) {
+        var nx = stepRef(P.code, P.chap, 1);
+        if (nx) goTo(nx.code, nx.chap, 1);
+        else toast('마지막 장 마지막 절입니다.', 2000);
+        return;
+      }
+      seekVerse(n);
+    }
+
+    function toggle() {
+      if (!active()) return;
+      if (P.playing) {
+        P.playing = false;
+        if (P.mode === 'mp3') { try { audio.pause(); } catch (e) {} }
+        else if (speech) { try { speech.pause(); } catch (e) {} }
+        render();
+        return;
+      }
+      if (P.mode === 'mp3' && audio.getAttribute('src')) {
+        if (audio.ended) { try { audio.currentTime = 0; } catch (e) {} }
+        P.playing = true;
+        render();
+        var pr = audio.play();
+        if (pr && pr.catch) pr.catch(function (err) { onBlocked(err); });
+      } else if (P.mode === 'speech' && speech) {
+        if (speech.paused && speaking) { P.playing = true; speech.resume(); render(); }
+        else if (speaking) { P.playing = true; speakNext(); render(); }
+        else startSpeech(P.why);
+      } else if (P.mode === 'speech') {
+        startSpeech(P.why);
+      }
+    }
+
+    function cycleSpeed() {
+      S.speed = SPEEDS[(SPEEDS.indexOf(S.speed) + 1) % SPEEDS.length];
+      saveSettings();
+      audio.playbackRate = S.speed;
+      if (P.mode === 'speech' && P.playing && speaking) {
+        try { speech.cancel(); } catch (e) {}
+        speakNext();
+      }
+      render();
+      toast('배속 ' + S.speed.toFixed(1) + 'x', 1200);
+    }
+    function toggleVoice() {
+      if (!active()) return;
+      if (P.mode === 'speech') {
+        toast('이 장은 기기 음성으로 읽는 중입니다. AI 성우는 1~10주차(창세기~역대하 25장) 음원부터 준비되어 있습니다.', 3200);
+        return;
+      }
+      S.voice = S.voice === 'f' ? 'm' : 'f';
+      saveSettings();
+      P.verse = Math.max(1, P.verse);
+      startMp3();
+      toast(S.voice === 'f' ? 'AI 성우 · 여성' : 'AI 성우 · 남성', 1400);
+    }
+
+    /* ── 이벤트 ── */
+    audio.addEventListener('loadedmetadata', function () {
+      if (!active() || P.mode !== 'mp3') return;
+      P.ready = true;
+      audio.playbackRate = S.speed;
+      buildTiming();
+      if (pendingSeek) {
+        var m = marks[pendingSeek - 1];
+        if (m) { try { audio.currentTime = m.s + 0.05; } catch (e) {} }
+        pendingSeek = 0;
+      }
+      render();
+      markVerse(P.verse);
+    });
+    audio.addEventListener('timeupdate', function () {
+      if (!active()) return;
+      var pr = progress();
+      $('plSeekBar').style.width = (pr * 100) + '%';
+      if (!seeking) $('plSeek').value = String(Math.round(pr * 1000));
+      if (P.mode !== 'mp3' || !audio.duration) return;
+      // 본문이 늦게 도착해 시간표를 고르게 잡아 둔 경우, 실제 글자 수로 다시 편다
+      if (timingFlat && koRec(P.code, P.chap)) buildTiming();
+      if (!marks.length) return;
+      var v = verseAt(audio.currentTime);
+      if (!v || v === P.verse) return;
+      P.verse = v;
+      renderSub();
+      markVerse(v);
+    });
+    audio.addEventListener('ended', function () {
+      if (!active() || P.mode !== 'mp3' || !P.playing) return;
+      chapterEnd();
+    });
+    audio.addEventListener('error', function () {
+      // 음원이 아직 없는 장(404)은 본문을 받아 기기 음성으로 이어 읽는다
+      if (!active() || P.mode !== 'mp3' || !audio.getAttribute('src')) return;
+      startSpeech('음원 없음');
+    });
+
+    $('plPlay').addEventListener('click', toggle);
+    $('plPrev').addEventListener('click', function () { stepVerse(-1); });
+    $('plNext').addEventListener('click', function () { stepVerse(1); });
+    $('plClose').addEventListener('click', close);
+    $('plSpeed').addEventListener('click', cycleSpeed);
+    $('plVoice').addEventListener('click', toggleVoice);
+    $('plSeek').addEventListener('input', function () {
+      if (P.mode !== 'mp3' || !P.ready || !audio.duration) return;
+      seeking = true;
+      var t = (this.value / 1000) * audio.duration;
+      try { audio.currentTime = t; } catch (e) {}
+      if (marks.length) {
+        var v = verseAt(t);
+        if (v) { P.verse = v; markVerse(v); renderSub(); }
+      }
+    });
+    $('plSeek').addEventListener('change', function () { seeking = false; });
+
+    // 사용자가 직접 스크롤한 시각(낭독 따라가기를 잠시 멈추기 위해)
+    ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach(function (ev) {
+      window.addEventListener(ev, function () { lastUserScroll = Date.now(); }, { passive: true });
+    });
+
+    return {
+      open: open, close: close, stop: stop, toggle: toggle, state: state,
+      onNavigate: function (code, chap) {
+        if (!active()) return;
+        if (pendingNav === code + '.' + chap) { pendingNav = ''; setChapter(code, chap, 1); return; }
+        close();          // 다른 곳으로 이동하면 낭독을 마친다
+      }
+    };
+
+    function state() {
+      var mp3 = P.mode === 'mp3';
+      return {
+        code: P.code, chap: P.chap, verse: P.verse, mode: P.mode, playing: P.playing,
+        ready: P.ready, total: verseTotal, speed: S.speed, voice: S.voice,
+        url: audio.getAttribute('src') || '', time: mp3 ? (audio.currentTime || 0) : 0,
+        duration: mp3 ? (audio.duration || 0) : 0, marks: mp3 ? marks.length : 0,
+        sub: $('plSub') ? $('plSub').textContent : '',
+        visible: active(), highlight: document.querySelectorAll('.reading-now').length
+      };
+    }
+  })();
+  try { window.CB_PLAYER = PLAYER; } catch (e) {}
 
   /* ───────────────── 절 메모/형광펜 ───────────────── */
   var editing = { code: null, chap: 0, verse: 0, color: null };
@@ -1412,7 +1952,8 @@
       var idx = tempVersions.indexOf(d.k);
       var on = idx >= 0;
       if (on) item.classList.add('on');
-      var check = el('span', 'check', on ? '✓' : String(idx + 1));
+      // 고른 역본에는 순서(1·2·3)만, 고르지 않은 역본에는 빈 배지 — 예전에는 -1+1 = 0 이 찍혔다
+      var check = el('span', 'check' + (on ? '' : ' empty'), on ? String(idx + 1) : '');
       item.appendChild(check);
       item.addEventListener('click', function () {
         var i = tempVersions.indexOf(d.k);

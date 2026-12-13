@@ -1,7 +1,7 @@
 # 천산 성경 — 읽기 · 역본 대조 · 메모 (PWA)
 
 천산중앙교회 성경 읽기 앱. 성경 66권을 순서대로 읽고, 여러 역본을 나란히 대조하며,
-형광펜과 나만의 메모를 남기는 정적 웹앱(PWA)입니다.
+형광펜과 나만의 메모를 남기고, AI 성우(또는 기기 음성)로 낭독해 듣는 정적 웹앱(PWA)입니다.
 
 - 앱 폴더: `work/bible-study/app/` (정적 파일만, 빌드 없음)
 - 저장소: `cheonsan1/hssense_bible` (public) · `main` 브랜치 루트
@@ -18,6 +18,7 @@
 | 절 메모 | 절을 누르면 형광펜 5색(노랑·초록·하늘·분홍·보라) + 메모 작성·수정·삭제. 메모는 기기에 저장됩니다. |
 | 모아 보기 | 저장한 메모·형광펜을 최신순/성경순으로 보고 검색. 누르면 그 절로 이동. JSON 백업·복원, 읽기용 TXT 내보내기. |
 | 찾기 | 장절 이동, 내 기록 검색, 이미 읽어 저장된 본문 검색, 대한성서공회 실시간 검색(개역개정). |
+| 낭독 | 장 제목 아래 「AI 성우로 듣기 / 기기 음성으로 듣기」로 시작. 아래쪽 미니 플레이어에서 재생·일시정지, 이전/다음 절, 배속(0.8·1·1.2·1.5x), 성우 남/여, 진행 바. 지금 읽는 절을 본문에서 표시하고 자동으로 따라 스크롤합니다. |
 | 설정 | 테마(라이트·세피아·다크), 글자 크기 4단계, 순수 읽기 모드, 앱 설치, 저장된 본문 캐시 관리. |
 
 ## 성경 본문을 불러오는 곳
@@ -46,6 +47,21 @@ IndexedDB(`cb-bible` / `chapters`)에 저장하고, 같은 장은 다시 요청�
 `cheonsan1/cheonsanoffice`의 `apps/shell/src/renderer/src/bible/bible-parse.ts`
 (die-bibel `span.verse[id^=VER.]`, 히브리어 RTL·헬라어 LTR) 방식을 그대로 따랐습니다.
 
+## 낭독 (AI 성우 MP3 + 기기 음성)
+
+- **AI 성우**: 통독 5기 앱이 GitHub Pages에 올려 둔 개역개정 음원을 그대로 스트리밍합니다 —
+  `cheonsan1/tongdok-audio-1`(창세기 1장 ~ 여호수아 15장), `tongdok-audio-2`(여호수아 16장 ~ 역대하 25장),
+  장마다 남/여 2종(`GAE_{책코드}_{장3자리}_{f|m}.mp3`), 모두 392장입니다.
+- **기기 음성 대체**: 아직 음원이 없는 장(역대하 26장 이후 — 신약 전체)은 같은 플레이어가 Web Speech API로
+  개역개정 본문을 절 하나씩 읽습니다. 플레이어 안내 문구에 `AI 성우` / `기기 음성(대체)`로 구분해 표시합니다.
+- **음원을 늘릴 때**: `js/app.js` 맨 위 `AUDIO.sources` 에 한 줄만 더하면 됩니다(예: 11~25주차 `tongdok-audio-3`,
+  `from: '2CH.26', to: 'REV.22'`). 그 장부터 자동으로 AI 성우로 재생됩니다.
+- **절 표시**: 음원은 개역개정 기준이라, 절마다 글자 수를 비중으로 잡아 재생 시간을 절 구간으로 나눠
+  (`marks[절번]`) 지금 읽는 절을 표시합니다. 원어(BHS·NA28)나 ESV만 보고 있을 때는 절 행에 그대로 표시하고,
+  플레이어에 「개역개정 낭독」이라고 알려 줍니다.
+- **아이폰**: DOM에 붙인 `<audio playsinline>` 요소로 재생하고, 기기 음성은 절 하나씩 끊어 읽습니다(iOS 15초 끊김 회피).
+  무음 스위치가 켜져 있으면 소리가 나지 않으니 플레이어가 안내합니다.
+
 ## 파일
 
 ```
@@ -61,6 +77,7 @@ app/
   icons/                앱 아이콘(SVG·192·512·maskable·apple-touch)
 tests/test_app.py       Playwright 전체 검증(실제 본문 로딩 포함)
 tests/test_live.py      배포본 라이브 검증(200·목차·3단 대조·PWA·오프라인·콘솔 오류)
+tests/test_live_audio.py  배포본 낭독 검증(AI 성우 재생·절 표시·기기 음성 대체·역본 배지·가로 넘침)
 report-images/          검증 스크린샷
 ```
 
@@ -79,6 +96,8 @@ cd work/bible-study
 LD_LIBRARY_PATH=/workspace/.browserlibs/usr/lib/x86_64-linux-gnu python3 tests/test_app.py
 # 배포본 검증
 LD_LIBRARY_PATH=/workspace/.browserlibs/usr/lib/x86_64-linux-gnu python3 tests/test_live.py https://cheonsan1.github.io/hssense_bible/
+# 배포본 낭독 검증(스크린샷 report-images-live/audio-*.png)
+LD_LIBRARY_PATH=/workspace/.browserlibs/usr/lib/x86_64-linux-gnu python3 tests/test_live_audio.py https://cheonsan1.github.io/hssense_bible/
 ```
 
 390×844(아이폰)와 1280×800에서 목차 66권·초성 필터, 개역개정·새번역·BHS(원어)·ESV·
@@ -89,8 +108,8 @@ NA28 로딩, 3단/2단 정렬, 메모·형광펜·백업/복원, 검색(내 기�
 
 - 메모·형광펜·설정은 이 기기의 브라우저 저장소(localStorage)에 있습니다. 기기를 바꾸거나
   앱 데이터를 지우면 사라지므로 JSON 백업을 권합니다.
-- 파일을 고쳐 다시 올릴 때는 `sw.js`의 `CACHE` 이름(`cb-shell-v4` → `v5` …)을 함께 올려야
-  이미 설치한 사람이 새 화면을 받습니다.
+- 파일을 고쳐 다시 올릴 때는 `sw.js`의 `CACHE` 이름(`cb-shell-v5` → `v6` …)과 `index.html`의
+  `?v=` 쿼리(`?v=5` → `?v=6`)를 함께 올려야 이미 설치한 사람이 새 화면을 받습니다.
 - 성경 본문 저작권은 각 출판사(대한성서공회·독일성서공회·Crossway 등)에 있습니다.
   개인 묵상용으로 읽고, 본문을 대량으로 복제·배포하지 않습니다.
 - 앱 아이콘·글꼴은 기기 기본 글꼴을 사용합니다(Noto Serif CJK가 있으면 명조로 보입니다).

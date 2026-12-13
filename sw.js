@@ -1,16 +1,17 @@
 /* 천산 성경 — 오프라인 셸 서비스워커
  * 앱 화면(HTML/CSS/JS/아이콘)만 미리 저장한다. 성경 본문은 IndexedDB 캐시가 담당하고,
- * 출판사·프록시(r.jina.ai)·bolls.life 요청은 서비스워커가 건드리지 않는다.
+ * 출판사·프록시(r.jina.ai)·bolls.life·낭독 음원(GitHub Pages 다른 저장소) 요청은 서비스워커가 건드리지 않는다.
  */
-var CACHE = 'cb-shell-v4';
+var V = '5';
+var CACHE = 'cb-shell-v' + V;
 var ASSETS = [
   './',
   './index.html',
-  './app.css',
-  './js/store.js',
-  './js/api.js',
-  './js/app.js',
-  './data/books.js',
+  './app.css?v=' + V,
+  './js/store.js?v=' + V,
+  './js/api.js?v=' + V,
+  './js/app.js?v=' + V,
+  './data/books.js?v=' + V,
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',
@@ -41,7 +42,7 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;   // 본문·프록시는 그대로 네트워크로
+  if (url.origin !== self.location.origin) return;   // 본문·프록시·음원은 그대로 네트워크로
 
   if (req.mode === 'navigate') {
     e.respondWith(
