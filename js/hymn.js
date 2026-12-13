@@ -268,7 +268,7 @@ window.CB_HYMN = (function () {
     try {
       if (p && p.state && p.state().visible) {
         p.stop();
-        if (window.CB_UI && CB_UI.toast) CB_UI.toast('낭독을 멈추고 찬송가를 엽니다', 1800);
+        if (window.CB_UI && CB_UI.toast) CB_UI.toast('낭독을 멈추고 엽니다', 1600);
       }
     } catch (e) {}
   }
