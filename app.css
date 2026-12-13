@@ -649,7 +649,7 @@ html[data-theme="dark"] .hymn-sub{color:#8798ab}
 
 .hymn-dhead{
   flex:0 0 auto; display:flex; align-items:center; gap:12px;
-  padding:12px max(12px, calc((100% - 900px) / 2)) 10px; border-bottom:1px solid var(--line-soft);
+  padding:12px max(12px, calc((100% - 760px) / 2)) 10px; border-bottom:1px solid var(--line-soft);
 }
 .hy-num-badge{
   flex:0 0 auto; min-width:46px; height:46px; padding:0 7px; border-radius:12px;
@@ -702,7 +702,7 @@ html[data-theme="dark"] .hy-open{color:#0f1c2b}
 
 .hymn-foot{
   flex:0 0 auto; display:flex; align-items:center; gap:8px;
-  padding:8px max(10px, calc((100% - 900px) / 2)) calc(8px + env(safe-area-inset-bottom));
+  padding:8px max(10px, calc((100% - 760px) / 2)) calc(8px + env(safe-area-inset-bottom));
   border-top:1px solid var(--line); background:var(--paper);
 }
 .hy-step{
