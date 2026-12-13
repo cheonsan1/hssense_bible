@@ -507,9 +507,9 @@
     sources: [
       // 1~10주차 · 창세기 1장 ~ 역대하 25장 (392장 × 남/여)
       { base: 'https://cheonsan1.github.io/tongdok-audio-1/', from: 'GEN.1', to: 'JOS.15' },
-      { base: 'https://cheonsan1.github.io/tongdok-audio-2/', from: 'JOS.16', to: '2CH.25' }
-      // 11~25주차(역대하 26장 ~ 계시록 22장, 797장) 음원을 올리면 아래 주석을 풀면 됩니다.
-      // { base: 'https://cheonsan1.github.io/tongdok-audio-3/', from: '2CH.26', to: 'REV.22' }
+      { base: 'https://cheonsan1.github.io/tongdok-audio-2/', from: 'JOS.16', to: '2CH.25' },
+      // 11~25주차(역대하 26장 ~ 계시록 22장, 797장) 음원을 올리면 아래 줄의 주석만 풀면 됩니다.
+      // { base: 'https://cheonsan1.github.io/tongdok-audio-3/', from: '2CH.26', to: 'REV.22' },
     ]
   };
   function pad3(n) { return n < 10 ? '00' + n : (n < 100 ? '0' + n : '' + n); }
