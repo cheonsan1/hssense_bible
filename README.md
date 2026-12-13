@@ -29,12 +29,19 @@ IndexedDB(`cb-bible` / `chapters`)에 저장하고, 같은 장은 다시 요청�
 | 역본 | 출처 | 방식 |
 | --- | --- | --- |
 | 개역개정 · 새번역 · 공동번역 개정판 | 대한성서공회 `korbibReadpage.php` | `r.jina.ai` 경유(출판사 페이지에 CORS 헤더가 없음) |
+| 새한글성경 (2024) | 대한성서공회 성경플랫폼 `bible.bskorea.or.kr/bible/NKT/{책}.{장}` | `r.jina.ai` 경유(Angular 화면을 렌더해 받음) |
 | 개역한글 | bolls.life `get-text/KRV` | JSON 직접 호출(CORS 허용) |
 | ESV | Bible Hub `/esv/{book}/{chap}.htm` | `r.jina.ai` 경유 |
 | 원어 BHS · NA28 | 독일성서공회 `die-bibel.de/en/bible/{BHS\|NA28}/{USFM}.{chap}` | `r.jina.ai` 경유(직접 호출은 403) |
 
 `r.jina.ai` 무료 한도(분당 20회)를 넘지 않도록 요청을 한 줄로 세우고 3.2초 간격을 둡니다.
 그래서 3단 대조를 처음 열 때는 역본마다 차례로 채워집니다(이미 읽은 장은 즉시).
+새한글성경 화면은 한 절이 여러 `<span class="verse">` 로 쪼개져 있고(강조·시가서 줄바꿈),
+화면 절 번호는 `<sub class="v">`, 소제목은 `<h4>` 에 있습니다. span 의 id 는 USFM 원문
+절 번호라 화면 번호와 다른 경우가 있어(말라기 4:1 = `NKT.MAL.3.19`) 화면에 찍힌 번호로
+묶고, 문단·시가 줄 경계에는 공백을 넣어 두 단어가 붙지 않게 했습니다
+(`js/api.js` `parseBskNew`).
+
 파싱은 `work/tongdok/app/app.js`(대한성서공회·Bible Hub, 각주 제거)와
 `cheonsan1/cheonsanoffice`의 `apps/shell/src/renderer/src/bible/bible-parse.ts`
 (die-bibel `span.verse[id^=VER.]`, 히브리어 RTL·헬라어 LTR) 방식을 그대로 따랐습니다.
@@ -82,7 +89,7 @@ NA28 로딩, 3단/2단 정렬, 메모·형광펜·백업/복원, 검색(내 기�
 
 - 메모·형광펜·설정은 이 기기의 브라우저 저장소(localStorage)에 있습니다. 기기를 바꾸거나
   앱 데이터를 지우면 사라지므로 JSON 백업을 권합니다.
-- 파일을 고쳐 다시 올릴 때는 `sw.js`의 `CACHE` 이름(`cb-shell-v3` → `v4` …)을 함께 올려야
+- 파일을 고쳐 다시 올릴 때는 `sw.js`의 `CACHE` 이름(`cb-shell-v4` → `v5` …)을 함께 올려야
   이미 설치한 사람이 새 화면을 받습니다.
 - 성경 본문 저작권은 각 출판사(대한성서공회·독일성서공회·Crossway 등)에 있습니다.
   개인 묵상용으로 읽고, 본문을 대량으로 복제·배포하지 않습니다.

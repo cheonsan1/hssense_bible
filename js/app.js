@@ -1396,7 +1396,7 @@
     var wrap = $('verList');
     wrap.innerHTML = '';
     var defs = [
-      { k: 'GAE' }, { k: 'SAENEW' }, { k: 'COGNEW' }, { k: 'HAN' }, { k: 'ESV' },
+      { k: 'GAE' }, { k: 'SAENEW' }, { k: 'NKT' }, { k: 'COGNEW' }, { k: 'HAN' }, { k: 'ESV' },
       { k: 'ORIG', name: '원어 (구약 BHS / 신약 NA28 자동)' },
       { k: 'BHS', sub: true }, { k: 'NA28', sub: true }
     ];

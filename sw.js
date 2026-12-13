@@ -2,7 +2,7 @@
  * 앱 화면(HTML/CSS/JS/아이콘)만 미리 저장한다. 성경 본문은 IndexedDB 캐시가 담당하고,
  * 출판사·프록시(r.jina.ai)·bolls.life 요청은 서비스워커가 건드리지 않는다.
  */
-var CACHE = 'cb-shell-v3';
+var CACHE = 'cb-shell-v4';
 var ASSETS = [
   './',
   './index.html',

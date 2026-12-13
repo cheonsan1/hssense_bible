@@ -1,6 +1,7 @@
 /* 천산 성경 — 본문 불러오기·파싱·캐시
  * 성경 원문은 앱에 넣지 않고, 출판사 페이지에서 실시간으로 받아 IndexedDB에 캐시한다.
  *  - 개역개정·새번역·공동번역 개정판 : 대한성서공회(korbibReadpage.php)
+ *  - 새한글성경(2024)                : 대한성서공회 성경플랫폼(bible.bskorea.or.kr/bible/NKT)
  *  - 개역한글                        : bolls.life JSON (CORS 허용, 직접 호출)
  *  - ESV                             : Bible Hub
  *  - BHS·NA28                        : 독일성서공회 die-bibel.de
@@ -13,6 +14,7 @@ window.CB_API = (function () {
     GAE:    { key: 'GAE',    name: '개역개정',        short: '개역개정', src: 'bskorea', code: 'GAE',    lang: 'ko', dir: 'ltr', color: '#2f6bb0' },
     SAENEW: { key: 'SAENEW', name: '새번역',          short: '새번역',   src: 'bskorea', code: 'SAENEW', lang: 'ko', dir: 'ltr', color: '#3f8f6b' },
     COGNEW: { key: 'COGNEW', name: '공동번역 개정판', short: '공동번역', src: 'bskorea', code: 'COGNEW', lang: 'ko', dir: 'ltr', color: '#b8842c' },
+    NKT:    { key: 'NKT',    name: '새한글성경',       short: '새한글',   src: 'bsknew',  code: 'NKT',    lang: 'ko', dir: 'ltr', color: '#c2552f' },
     HAN:    { key: 'HAN',    name: '개역한글',        short: '개역한글', src: 'bolls',   code: 'KRV',    lang: 'ko', dir: 'ltr', color: '#7b8695' },
     ESV:    { key: 'ESV',    name: 'ESV',             short: 'ESV',      src: 'biblehub',code: 'esv',    lang: 'en', dir: 'ltr', color: '#8a5cc4' },
     BHS:    { key: 'BHS',    name: '원어 BHS(히브리어)', short: 'BHS',   src: 'diebibel',code: 'BHS',    lang: 'he', dir: 'rtl', color: '#9a6a3c', original: true, testament: 'OT' },
@@ -45,6 +47,10 @@ window.CB_API = (function () {
     if (v.src === 'bskorea') {
       return 'https://www.bskorea.or.kr/bible/korbibReadpage.php?version=' + v.code +
         '&book=' + book.b + '&chap=' + chap + '&sec=1';
+    }
+    if (v.src === 'bsknew') {
+      // 성경플랫폼(Angular) — 역본코드/책코드.장  예: /bible/NKT/GEN.1
+      return 'https://bible.bskorea.or.kr/bible/' + v.code + '/' + book.c + '.' + chap;
     }
     if (v.src === 'biblehub') {
       return 'https://biblehub.com/' + v.code + '/' + book.h + '/' + chap + '.htm';
@@ -149,6 +155,33 @@ window.CB_API = (function () {
     });
   }
 
+  /* 성경플랫폼(bible.bskorea.or.kr) — 한 절의 본문이 여러 <span class="verse"> 로
+   * 쪼개져 있고(강조·줄바꿈), 화면에 보이는 절 번호는 <bible-v><sub class="v">1</sub>,
+   * 소제목은 <h4>, 각주·관주 자리(ibep-bible-footnote / ibep-bible-cross-reference)는
+   * 비어 있는 자리표시자다. span 의 id 는 USFM 원문 절 번호라 화면 번호와 다를 수 있어
+   * (말라기 4:1 = NKT.MAL.3.19) 화면에 찍힌 <sub> 번호를 기준으로 묶는다. */
+  function parseBskNew(html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var root = doc.querySelector('ibep-bible-chapter') || doc.body;
+    if (!root) throw new Error('본문 영역을 찾지 못했습니다');
+    // 시가서는 줄마다 <bible-q> 블록으로 나뉘고 줄 끝에 공백이 없어, 그대로 이으면
+    // 두 단어가 붙는다("목자,내게"). 블록 경계에 공백을 하나씩 넣어 둔다.
+    var blocks = root.querySelectorAll('bible-q, bible-p, bible-l, ibep-bible-passage, p');
+    for (var i = 0; i < blocks.length; i++) {
+      var last = blocks[i].textContent || '';
+      if (last && !/\s$/.test(last)) blocks[i].appendChild(doc.createTextNode(' '));
+    }
+    return walkVerses(root, {
+      isMarker: function (el) { return el.tagName === 'SUB' && hasClass(el, 'v'); },
+      isSkipped: function (el) {
+        return el.tagName === 'IBEP-BIBLE-FOOTNOTE' ||
+          el.tagName === 'IBEP-BIBLE-CROSS-REFERENCE' ||
+          el.tagName === 'SUP' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE';
+      },
+      isHeading: function (el) { return el.tagName === 'H4'; }
+    });
+  }
+
   function parseBiblehub(html) {
     var doc = new DOMParser().parseFromString(html, 'text/html');
     var root = doc.querySelector('div.chap');
@@ -213,6 +246,18 @@ window.CB_API = (function () {
     return jina(url).then(function (html) {
       var out;
       if (v.src === 'bskorea') out = parseBskorea(html);
+      else if (v.src === 'bsknew') {
+        try { out = parseBskNew(html, v.code); }
+        catch (err) {
+          // 프록시가 화면을 다 그리기 전에 받아 온 경우가 있어 한 번 더 받는다
+          return jina(url + '?retry=' + Date.now()).then(function (html2) {
+            var out2 = parseBskNew(html2, v.code);
+            if (!out2.verses.length) throw new Error('절을 하나도 찾지 못했습니다');
+            out2.url = url;
+            return out2;
+          });
+        }
+      }
       else if (v.src === 'biblehub') out = parseBiblehub(html);
       else out = parseDiebibel(html, v.code);
       if (!out.verses.length) throw new Error('절을 하나도 찾지 못했습니다');
