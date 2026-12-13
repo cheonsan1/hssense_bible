@@ -117,12 +117,15 @@ window.CB_HYMN = (function () {
     f[n] = (f[n] || 0) + 1;
     writeJson(FREQ_KEY, f);
   }
-  function frequent() {
-    var f = readJson(FREQ_KEY, {});
-    return Object.keys(f)
-      .filter(function (k) { return BY_N[+k] && f[k] > 0; })
-      .sort(function (a, b) { return f[b] - f[a]; })
-      .slice(0, 6).map(Number);
+  function freqMap() { return readJson(FREQ_KEY, {}); }
+  function freqTop(min) {
+    var f = freqMap(), rows = [];
+    Object.keys(f).forEach(function (k) {
+      var n = +k;
+      if (BY_N[n] && f[k] >= (min || 1)) rows.push({ n: n, c: f[k] });
+    });
+    rows.sort(function (a, b) { return (b.c - a.c) || (a.n - b.n); });
+    return rows.slice(0, 6).map(function (r) { return r.n; });
   }
 
   /* ───────── 원문 받기·파싱 ───────── */
@@ -292,7 +295,7 @@ window.CB_HYMN = (function () {
   function renderHome() {
     var u = ui();
     u.home.innerHTML = '';
-    var rec = recent(), freq = frequent();
+    var rec = recent(), freq = freqTop(2);      // 두 번 이상 부른 찬송가가 있을 때만
     if (rec.length) {
       var w = el('div', 'hy-home-row');
       w.appendChild(el('div', 'hy-home-label', '최근 본 찬송가'));
@@ -301,12 +304,11 @@ window.CB_HYMN = (function () {
       w.appendChild(box);
       u.home.appendChild(w);
     }
-    var freqs = freq.filter(function (n) { return rec.indexOf(n) < 0; });
-    if (freqs.length) {
+    if (freq.length) {
       var w2 = el('div', 'hy-home-row');
       w2.appendChild(el('div', 'hy-home-label', '자주 부르는 찬송가'));
       var box2 = el('div', 'hy-chips');
-      freqs.slice(0, 6).forEach(function (n) { var c = chip(n); if (c) box2.appendChild(c); });
+      freq.slice(0, 6).forEach(function (n) { var c = chip(n); if (c) box2.appendChild(c); });
       w2.appendChild(box2);
       u.home.appendChild(w2);
     }

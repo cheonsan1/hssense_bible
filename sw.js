@@ -3,7 +3,7 @@
  * 출판사·프록시(r.jina.ai)·bolls.life·찬송가(hymn.hanoon.app)·낭독 음원(GitHub Pages 다른 저장소)
  * 요청은 서비스워커가 건드리지 않는다.
  */
-var V = '6';
+var V = '7';
 var CACHE = 'cb-shell-v' + V;
 var ASSETS = [
   './',
