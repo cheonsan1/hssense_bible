@@ -4,8 +4,10 @@
 형광펜과 나만의 메모를 남기는 정적 웹앱(PWA)입니다.
 
 - 앱 폴더: `work/bible-study/app/` (정적 파일만, 빌드 없음)
-- 배포: 아직 하지 않음. 사용자가 빈 GitHub 저장소를 만든 뒤 이 폴더를 그대로 푸시하면
-  GitHub Pages에서 바로 열립니다(모든 경로가 상대 경로).
+- 저장소: `cheonsan1/hssense_bible` (public) · `main` 브랜치 루트
+- 배포: GitHub Pages (Deploy from a branch · `main` / `(root)`)
+- 주소: <https://cheonsan1.github.io/hssense_bible/>
+- 모든 경로가 상대 경로라 `/hssense_bible/` 하위 경로에서 그대로 동작합니다.
 
 ## 화면
 
@@ -51,6 +53,7 @@ app/
   manifest.webmanifest  PWA 매니페스트
   icons/                앱 아이콘(SVG·192·512·maskable·apple-touch)
 tests/test_app.py       Playwright 전체 검증(실제 본문 로딩 포함)
+tests/test_live.py      배포본 라이브 검증(200·목차·3단 대조·PWA·오프라인·콘솔 오류)
 report-images/          검증 스크린샷
 ```
 
@@ -67,6 +70,8 @@ python3 -m http.server 8000
 ```bash
 cd work/bible-study
 LD_LIBRARY_PATH=/workspace/.browserlibs/usr/lib/x86_64-linux-gnu python3 tests/test_app.py
+# 배포본 검증
+LD_LIBRARY_PATH=/workspace/.browserlibs/usr/lib/x86_64-linux-gnu python3 tests/test_live.py https://cheonsan1.github.io/hssense_bible/
 ```
 
 390×844(아이폰)와 1280×800에서 목차 66권·초성 필터, 개역개정·새번역·BHS(원어)·ESV·
