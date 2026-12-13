@@ -20,6 +20,7 @@
 | 찾기 | 장절 이동, 내 기록 검색, 이미 읽어 저장된 본문 검색, 대한성서공회 실시간 검색(개역개정). |
 | 낭독 | 장 제목 아래 「AI 성우로 듣기 / 기기 음성으로 듣기」로 시작. 아래쪽 미니 플레이어에서 재생·일시정지, 이전/다음 절, 배속(0.8·1·1.2·1.5x), 성우 남/여, 진행 바. 지금 읽는 절을 본문에서 표시하고 자동으로 따라 스크롤합니다. |
 | 설정 | 테마(라이트·세피아·다크), 글자 크기 4단계, 순수 읽기 모드, 앱 설치, 저장된 본문 캐시 관리. |
+| 찬송가 | 상단 툴바 「찬송가」 버튼. 새찬송가 645장을 번호·제목·한글 초성(ㄴㅍㅅ)으로 찾고, 절별 가사·후렴·곡 정보(작사·작곡·조성·박자)·찬송가 해설을 봅니다. 악보는 원문(하눈찬송)에서 엽니다. 최근 본/자주 부른 찬송가와 주제 칩으로도 들어갑니다. |
 
 ## 성경 본문을 불러오는 곳
 
@@ -62,6 +63,23 @@ IndexedDB(`cb-bible` / `chapters`)에 저장하고, 같은 장은 다시 요청�
 - **아이폰**: DOM에 붙인 `<audio playsinline>` 요소로 재생하고, 기기 음성은 절 하나씩 끊어 읽습니다(iOS 15초 끊김 회피).
   무음 스위치가 켜져 있으면 소리가 나지 않으니 플레이어가 안내합니다.
 
+## 찬송가 (새찬송가 645장)
+
+가사·곡 정보도 저작권이 있어 앱에 넣지 않습니다. 목차(번호·제목·주제)만 `data/hymns.js`(약 47KB)에
+두고, 찬송가를 열 때마다 `hymn.hanoon.app` 페이지에서 가사를 받아 `localStorage`(`cb.hymns.cache.v1`, 120장)에
+저장합니다. 하눈찬송 페이지는 `access-control-allow-origin: *` 라서 `r.jina.ai` 없이 직접 받습니다.
+
+- 목차 원본: <https://hymn.hanoon.app/ko/hymn/new/> (645장 번호·제목·주제)
+- 가사·곡 정보: `https://hymn.hanoon.app/ko/hymn/new/{번호}/` → `#lyrics-section article.lyrics-verse`,
+  `[data-hymn-meta] dl`, `[data-hymn-commentary]`, `[data-hymn-summary]`
+- 후렴: 원문은 후렴을 따로 표시하지 않고 절 끝에 붙여 둡니다. 절마다 끝에 똑같이 붙는 줄을 찾아
+  (413장 `내 영혼 평안해`) 「후렴」으로 따로 묶어 보여 줍니다(`splitRefrain`).
+- 악보: 하눈찬송은 악보 그림을 `hymn-media.hanoon.app/api/sign`(Origin 이 hymn.hanoon.app 인 요청만 허용)으로
+  서명해 내려 주고, 서명 없는 주소는 403 입니다. 그래서 악보 그림은 앱에 담지 않고
+  「하눈찬송에서 악보 열기」로 원문 페이지를 엽니다(악보 4종·반주 5종·MIDI 안내).
+- 최근 본·자주 부른 찬송가는 이 기기(`cb.hymns.recent.v1`·`cb.hymns.freq.v1`)에만 저장합니다.
+- 낭독(AI 성우)이 켜져 있을 때 찬송가를 열면 낭독을 멈추고 엽니다.
+
 ## 파일
 
 ```
@@ -71,13 +89,16 @@ app/
   js/store.js           IndexedDB 본문 캐시 + localStorage 메모/설정
   js/api.js             역본 정의·URL·r.jina.ai 큐·파서·대한성서공회 검색
   js/app.js             화면 로직(목차·대조·메모·검색·백업·PWA 설치 안내)
+  js/hymn.js            찬송가 화면(목차 검색·가사·곡 정보) · hymn.hanoon.app 파서·캐시
   data/books.js         66권 목차 데이터(권별 장 수·장별 절 수만, 본문 없음)
+  data/hymns.js         새찬송가 645장 목차(번호·제목·주제만, 가사/악보 없음)
   sw.js                 오프라인 셸 캐시
   manifest.webmanifest  PWA 매니페스트
   icons/                앱 아이콘(SVG·192·512·maskable·apple-touch)
 tests/test_app.py       Playwright 전체 검증(실제 본문 로딩 포함)
 tests/test_live.py      배포본 라이브 검증(200·목차·3단 대조·PWA·오프라인·콘솔 오류)
 tests/test_live_audio.py  배포본 낭독 검증(AI 성우 재생·절 표시·기기 음성 대체·역본 배지·가로 넘침)
+tests/test_hymn.py     찬송가 검증(검색·가사·후렴·곡 정보·악보 링크·낭독 충돌·가로 넘침)
 report-images/          검증 스크린샷
 ```
 
@@ -98,6 +119,8 @@ LD_LIBRARY_PATH=/workspace/.browserlibs/usr/lib/x86_64-linux-gnu python3 tests/t
 LD_LIBRARY_PATH=/workspace/.browserlibs/usr/lib/x86_64-linux-gnu python3 tests/test_live.py https://cheonsan1.github.io/hssense_bible/
 # 배포본 낭독 검증(스크린샷 report-images-live/audio-*.png)
 LD_LIBRARY_PATH=/workspace/.browserlibs/usr/lib/x86_64-linux-gnu python3 tests/test_live_audio.py https://cheonsan1.github.io/hssense_bible/
+# 찬송가 검증(스크린샷 report-images-live/hymn-*.png)
+LD_LIBRARY_PATH=/workspace/.browserlibs/usr/lib/x86_64-linux-gnu python3 tests/test_hymn.py https://cheonsan1.github.io/hssense_bible/
 ```
 
 390×844(아이폰)와 1280×800에서 목차 66권·초성 필터, 개역개정·새번역·BHS(원어)·ESV·
@@ -108,8 +131,8 @@ NA28 로딩, 3단/2단 정렬, 메모·형광펜·백업/복원, 검색(내 기�
 
 - 메모·형광펜·설정은 이 기기의 브라우저 저장소(localStorage)에 있습니다. 기기를 바꾸거나
   앱 데이터를 지우면 사라지므로 JSON 백업을 권합니다.
-- 파일을 고쳐 다시 올릴 때는 `sw.js`의 `CACHE` 이름(`cb-shell-v5` → `v6` …)과 `index.html`의
-  `?v=` 쿼리(`?v=5` → `?v=6`)를 함께 올려야 이미 설치한 사람이 새 화면을 받습니다.
+- 파일을 고쳐 다시 올릴 때는 `sw.js`의 `CACHE` 이름(`cb-shell-v6` → `v7` …)과 `index.html`의
+  `?v=` 쿼리(`?v=6` → `?v=7`)를 함께 올려야 이미 설치한 사람이 새 화면을 받습니다. 지금은 `v6`(찬송가 추가).
 - 성경 본문 저작권은 각 출판사(대한성서공회·독일성서공회·Crossway 등)에 있습니다.
   개인 묵상용으로 읽고, 본문을 대량으로 복제·배포하지 않습니다.
 - 앱 아이콘·글꼴은 기기 기본 글꼴을 사용합니다(Noto Serif CJK가 있으면 명조로 보입니다).

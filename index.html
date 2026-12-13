@@ -12,7 +12,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<link rel="stylesheet" href="./app.css?v=5">
+<link rel="stylesheet" href="./app.css?v=6">
 </head>
 <body>
 <div id="app">
@@ -27,6 +27,10 @@
       <button id="btnInstall" class="install-btn" type="button" aria-label="앱 설치">
         <svg viewBox="0 0 24 24" class="ic small" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></svg>
         <span>앱 설치</span>
+      </button>
+      <button id="btnHymn" class="hymn-btn" type="button" aria-label="찬송가 — 새찬송가 645장 찾기">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M9 17.5V6.6l9.5-1.9v10.9"/><circle cx="6.6" cy="17.6" r="2.4"/><circle cx="16.1" cy="15.7" r="2.4"/></svg>
+        <span>찬송가</span>
       </button>
       <button id="btnSearch" class="icon-btn" type="button" aria-label="성경 찾기">
         <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
@@ -256,6 +260,59 @@
   </div>
 </section>
 
+<!-- ───────────── 찬송가 (새찬송가 645장) ───────────── -->
+<section id="hymnSheet" class="overlay hymn-overlay" aria-hidden="true" role="dialog" aria-label="찬송가">
+  <div class="toc-head hymn-head">
+    <button id="hymnBack" class="hymn-back" type="button" aria-label="찬송가 목록으로" hidden>
+      <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="hymn-head-txt">
+      <div class="toc-title">찬송가</div>
+      <div class="hymn-sub" id="hymnHeadSub">새찬송가 645장</div>
+    </div>
+    <button id="hymnClose" class="icon-btn close" type="button" aria-label="닫기">
+      <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
+  <div id="hymnListView" class="hymn-view">
+    <div class="hymn-find">
+      <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+      <input id="hymnInput" type="search" inputmode="search" placeholder="번호·제목·초성 (413, 내 평생, ㄴㅍㅅ)" aria-label="찬송가 검색">
+      <button id="hymnClear" class="hy-clear" type="button" aria-label="검색어 지우기" hidden>
+        <svg viewBox="0 0 24 24" class="ic small" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="hymn-scroll" id="hymnListScroll">
+      <div id="hymnHome" class="hymn-home"></div>
+      <div id="hymnList" class="hymn-list" role="listbox" aria-label="찬송가 목록"></div>
+    </div>
+  </div>
+
+  <div id="hymnDetail" class="hymn-view" hidden>
+    <div class="hymn-dhead">
+      <div class="hy-num-badge" id="hymnNum">1</div>
+      <div class="hy-dhead-txt">
+        <h2 id="hymnTitle">만복의 근원 하나님</h2>
+        <div id="hymnTags" class="hy-tags"></div>
+      </div>
+    </div>
+    <div class="seg hymn-tabs" id="hymnTabs" role="group" aria-label="찬송가 보기">
+      <button type="button" data-tab="lyrics" class="on">가사</button>
+      <button type="button" data-tab="score">악보·곡 정보</button>
+    </div>
+    <div id="hymnBody" class="hymn-body">
+      <div id="hymnLyrics" class="hymn-lyrics"></div>
+      <div id="hymnScore" class="hymn-score" hidden></div>
+    </div>
+    <div class="hymn-foot">
+      <button id="hymnPrev" class="hy-step" type="button">‹ 1장</button>
+      <span class="hy-foot-hint">새찬송가 645장</span>
+      <button id="hymnNext" class="hy-step" type="button">2장 ›</button>
+    </div>
+  </div>
+</section>
+
 <!-- ───────────── 앱 설치 안내 ───────────── -->
 <section id="installSheet" class="sheet" aria-hidden="true" role="dialog" aria-label="앱 설치 안내">
   <div class="sheet-card">
@@ -298,9 +355,11 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="./data/books.js?v=5"></script>
-<script src="./js/store.js?v=5"></script>
-<script src="./js/api.js?v=5"></script>
-<script src="./js/app.js?v=5"></script>
+<script src="./data/books.js?v=6"></script>
+<script src="./data/hymns.js?v=6"></script>
+<script src="./js/store.js?v=6"></script>
+<script src="./js/api.js?v=6"></script>
+<script src="./js/app.js?v=6"></script>
+<script src="./js/hymn.js?v=6"></script>
 </body>
 </html>

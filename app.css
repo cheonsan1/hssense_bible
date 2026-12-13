@@ -584,6 +584,144 @@ body.pure.player-on .toast{bottom:calc(66px + env(safe-area-inset-bottom))}
   .listen-chip{padding:0 8px 0 7px;font-size:11px}
 }
 
+/* ─────────── 찬송가 ─────────── */
+.hymn-btn{
+  display:inline-flex; align-items:center; gap:5px; height:34px; padding:0 10px 0 8px;
+  border-radius:12px; font-size:13px; font-weight:700; color:var(--ink); flex:0 0 auto;
+}
+.hymn-btn .ic{width:19px;height:19px;color:var(--navy)}
+.hymn-btn:hover{background:var(--soft)}
+.hymn-btn:active{transform:scale(.97)}
+
+.hymn-head{gap:6px}
+.hymn-head-txt{min-width:0}
+.hymn-head .toc-title{line-height:1.15}
+.hymn-sub{font-size:11.5px; color:rgba(255,255,255,.62); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+html[data-theme="dark"] .hymn-sub{color:#8798ab}
+.hymn-back{
+  width:36px; height:36px; border-radius:10px; flex:0 0 auto; color:inherit;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+.hymn-back:hover{background:rgba(255,255,255,.12)}
+
+.hymn-view{flex:1 1 auto; min-height:0; display:flex; flex-direction:column}
+.hymn-find{
+  flex:0 0 auto; display:flex; align-items:center; gap:8px;
+  padding:8px max(10px, calc((100% - 900px) / 2));
+  background:var(--soft); border-bottom:1px solid var(--line);
+}
+.hymn-find .ic{color:var(--ink3); flex:0 0 auto; margin-left:2px}
+.hymn-find input{
+  flex:1; min-width:0; border:1px solid var(--line); background:var(--paper); border-radius:10px;
+  padding:9px 11px; font-size:16px; outline:none;
+}
+.hymn-find input:focus{border-color:var(--blue)}
+.hy-clear{width:32px; height:32px; border-radius:50%; color:var(--ink3); display:flex; align-items:center; justify-content:center}
+.hy-clear:hover{background:var(--soft-2)}
+
+.hymn-scroll{flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch}
+.hymn-home{padding:12px max(12px, calc((100% - 900px) / 2)) 2px}
+.hy-home-row{margin-bottom:11px}
+.hy-home-label{font-size:10.5px; font-weight:800; letter-spacing:.07em; color:var(--ink3); margin-bottom:6px}
+.hy-chips{display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none}
+.hy-chips::-webkit-scrollbar{display:none}
+.hy-chip{
+  flex:0 0 auto; border:1px solid var(--line); background:var(--paper); border-radius:20px;
+  padding:6px 11px; font-size:12.5px; font-weight:600; color:var(--ink); white-space:nowrap;
+}
+.hy-chip:hover{background:var(--soft)}
+.hy-chip.theme{color:var(--blue)}
+
+.hymn-list{padding:4px max(2px, calc((100% - 900px) / 2)) calc(28px + env(safe-area-inset-bottom))}
+.hy-row{
+  display:flex; align-items:center; gap:10px; width:100%; padding:10px 12px;
+  border-bottom:1px solid var(--line-soft); text-align:left;
+}
+.hy-row:hover{background:var(--soft)}
+.hy-row:active{background:var(--soft-2)}
+.hy-row-n{flex:0 0 36px; font-size:12.5px; font-weight:700; color:var(--blue); font-variant-numeric:tabular-nums}
+.hy-row-t{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px}
+.hy-row-title{font-size:14.5px; font-weight:600; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.hy-row-tag{font-size:11px; color:var(--ink3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.hy-row-go{color:var(--ink3); font-size:16px; flex:0 0 auto}
+.hy-more{padding:14px; text-align:center; font-size:13px; color:var(--blue); cursor:pointer}
+.hy-empty{padding:28px 16px; text-align:center; font-size:13.5px; color:var(--ink2); line-height:1.7}
+
+.hymn-dhead{
+  flex:0 0 auto; display:flex; align-items:center; gap:12px;
+  padding:12px max(12px, calc((100% - 900px) / 2)) 10px; border-bottom:1px solid var(--line-soft);
+}
+.hy-num-badge{
+  flex:0 0 auto; min-width:46px; height:46px; padding:0 7px; border-radius:12px;
+  background:var(--soft-2); color:var(--navy); display:flex; align-items:center; justify-content:center;
+  font-size:17px; font-weight:800; font-variant-numeric:tabular-nums;
+}
+.hy-dhead-txt{min-width:0}
+#hymnTitle{margin:0; font-size:calc(var(--fs) * 1.02); font-weight:700; line-height:1.3; color:var(--ink)}
+.hy-tags{display:flex; gap:5px; flex-wrap:wrap; margin-top:4px}
+.hy-tag{font-size:11px; color:var(--ink2); background:var(--soft); border-radius:20px; padding:2px 8px}
+.hymn-tabs{align-self:center; margin:10px auto 0; flex:0 0 auto}
+.hymn-body{flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:14px max(16px, calc((100% - 760px) / 2)) 26px}
+
+.hy-verse{position:relative; padding:11px 0 11px 40px; border-bottom:1px dashed var(--line-soft)}
+.hy-vno{
+  position:absolute; left:0; top:13px; min-width:30px; height:23px; padding:0 5px; border-radius:8px;
+  background:var(--soft); color:var(--ink2); font-size:11px; font-weight:700;
+  display:flex; align-items:center; justify-content:center; white-space:nowrap;
+}
+.hy-text{margin:0; font-family:var(--serif); font-size:calc(var(--fs) * 1.05); line-height:1.95; color:var(--ink); word-break:keep-all}
+.hy-refrain{
+  position:relative; margin:12px 0 4px; padding:11px 12px 11px 40px; border-radius:12px;
+  background:color-mix(in srgb, var(--blue) 9%, transparent);
+}
+.hy-refrain .hy-vno{left:7px; top:12px; background:transparent; color:var(--blue); padding:0}
+.hy-summary{margin:16px 0 0; font-size:12.5px; line-height:1.65; color:var(--ink2)}
+.hy-source{margin:10px 0 0; font-size:11.5px; color:var(--ink3)}
+.hy-loading{padding:26px 0; text-align:center; color:var(--ink2); font-size:13.5px}
+.hy-fail{padding:16px 0; font-size:14px; color:var(--ink2); line-height:1.7}
+.hy-fail .ghost{margin-top:10px}
+.hy-fail-link{display:inline-block; margin-top:12px; font-size:13px}
+
+.hy-score-card,.hy-meta-card{
+  border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; background:var(--paper);
+}
+.hy-score-h{font-size:11px; font-weight:800; letter-spacing:.07em; color:var(--ink3); margin-bottom:8px}
+.hy-score-note{margin:0 0 10px; font-size:13.5px; line-height:1.65; color:var(--ink2)}
+.hy-kinds{font-size:12.5px; color:var(--ink2); background:var(--soft); border-radius:8px; padding:7px 10px; margin-bottom:10px}
+.hy-open{
+  display:flex; align-items:center; justify-content:center; width:100%; min-height:44px; border-radius:11px;
+  background:var(--navy); color:#fff; font-size:14px; font-weight:700; text-decoration:none;
+}
+html[data-theme="dark"] .hy-open{color:#0f1c2b}
+.hy-dl{display:grid; grid-template-columns:auto minmax(0,1fr); gap:7px 14px; margin:0; font-size:14px}
+.hy-dl dt{font-size:12.5px; font-weight:600; color:var(--ink3)}
+.hy-dl dd{margin:0; color:var(--ink); line-height:1.5}
+.hy-commentary{margin:0 0 8px; font-size:13.5px; line-height:1.72; color:var(--ink2)}
+.hy-links{font-size:13px}
+.hy-link-sep{color:var(--ink3); margin:0 6px}
+
+.hymn-foot{
+  flex:0 0 auto; display:flex; align-items:center; gap:8px;
+  padding:8px max(10px, calc((100% - 900px) / 2)) calc(8px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line); background:var(--paper);
+}
+.hy-step{
+  flex:0 0 auto; min-height:38px; padding:0 14px; border-radius:10px; border:1px solid var(--line);
+  font-size:13px; font-weight:700; background:var(--paper); color:var(--ink);
+}
+.hy-step:hover{background:var(--soft)}
+.hy-foot-hint{margin:0 auto; font-size:11.5px; color:var(--ink3)}
+
+@media (max-width:430px){
+  .hymn-btn{padding:0; width:36px; height:34px; justify-content:center}
+  .hymn-btn span{display:none}
+  .hy-text{font-size:calc(var(--fs) * 1.02); line-height:1.9}
+  .hymn-body{padding:12px 14px 22px}
+  .hy-title{font-size:15px}
+  .hymn-dhead{padding:10px 12px 9px}
+  .hy-dl{font-size:13.5px}
+}
+
 /* ─────────── 반응형 ─────────── */
 @media (min-width:760px){
   #reader{padding:30px 26px 90px}

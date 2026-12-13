@@ -112,6 +112,10 @@
     sheetStack = [];
     lockScroll();
   }
+  // 다른 모듈(찬송가)이 같은 시트·토스트 규칙을 쓰도록 내어 준다
+  try {
+    window.CB_UI = { openSheet: openSheet, closeSheet: closeSheet, closeAllSheets: closeAllSheets, toast: toast, lockScroll: lockScroll };
+  } catch (e) {}
 
   function fmtDate(iso) {
     var d = new Date(iso);
