@@ -722,6 +722,157 @@ html[data-theme="dark"] .hy-open{color:#0f1c2b}
   .hy-dl{font-size:13.5px}
 }
 
+/* ─────────── 주석 (칼빈 · 카일·델리치 · 매튜 헨리) ─────────── */
+.comm-chip{
+  color:#2c6e5d; border-color:rgba(44,110,93,.42);
+}
+.comm-chip .ic{width:14px;height:14px;stroke-width:2}
+.comm-chip:hover{background:var(--soft)}
+.comm-chip.on{background:var(--navy); color:#fff; border-color:var(--navy)}
+html[data-theme="dark"] .comm-chip.on{color:#0f1c2b}
+
+.comm-scrim{
+  position:fixed; inset:0; z-index:64; background:rgba(12,20,31,.42);
+  opacity:0; pointer-events:none; transition:opacity .2s; display:none;
+}
+.comm-scrim.show{opacity:1; pointer-events:auto}
+
+.comm-panel{
+  position:fixed; top:0; right:0; bottom:0; z-index:66;
+  width:min(460px, 100vw); display:flex; flex-direction:column;
+  background:var(--paper); color:var(--ink);
+  box-shadow:-10px 0 34px rgba(19,32,51,.22);
+  transform:translateX(103%); visibility:hidden;
+  transition:transform .24s cubic-bezier(.2,.7,.2,1), visibility .24s;
+  padding-top:env(safe-area-inset-top);
+}
+.comm-panel.open{transform:none; visibility:visible}
+.comm-head{
+  flex:0 0 auto; display:flex; align-items:center; gap:6px;
+  padding:8px 8px 8px 16px; background:var(--navy); color:#fff; min-height:56px;
+}
+html[data-theme="dark"] .comm-head{background:#0f1c2b; color:#e7edf4}
+.comm-head-txt{min-width:0; flex:1 1 auto}
+.comm-title{font-size:16px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.comm-title span{font-weight:600; color:rgba(255,255,255,.85); margin-left:4px}
+html[data-theme="dark"] .comm-title span{color:#cfe0f5}
+.comm-sub{font-size:11.5px; color:rgba(255,255,255,.62); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+html[data-theme="dark"] .comm-sub{color:#8798ab}
+.comm-head .close{color:inherit}
+.comm-head .close:hover{background:rgba(255,255,255,.12)}
+.comm-intro{
+  flex:0 0 auto; height:28px; padding:0 10px; border-radius:14px;
+  border:1px solid rgba(255,255,255,.42); color:#fff; font-size:11.5px; font-weight:700;
+}
+.comm-intro:hover{background:rgba(255,255,255,.14)}
+html[data-theme="dark"] .comm-intro{color:#cfe0f5; border-color:rgba(207,224,245,.4)}
+
+.comm-tabs{
+  flex:0 0 auto; display:flex; gap:4px; padding:8px 12px;
+  background:var(--soft); border-bottom:1px solid var(--line);
+}
+.comm-tabs button{
+  flex:1 1 0; min-width:0; padding:8px 2px; border-radius:9px;
+  font-size:13px; font-weight:700; color:var(--ink2); white-space:nowrap;
+}
+.comm-tabs button:hover{color:var(--ink)}
+.comm-tabs button.on{background:var(--paper); color:var(--ink); box-shadow:0 1px 3px rgba(16,28,45,.16)}
+
+.comm-tools{
+  flex:0 0 auto; display:flex; align-items:center; gap:6px;
+  padding:8px 12px; border-bottom:1px solid var(--line-soft);
+}
+.seg.comm-lang{padding:3px; flex:0 0 auto}
+.seg.comm-lang button{padding:6px 10px; font-size:12.5px}
+.comm-tool{
+  flex:0 0 auto; height:30px; padding:0 9px; border-radius:8px; border:1px solid var(--line);
+  background:var(--paper); font-size:12px; font-weight:600; color:var(--ink2); white-space:nowrap;
+}
+.comm-tool:hover{background:var(--soft); color:var(--ink)}
+.comm-tool:active{transform:scale(.97)}
+
+.comm-status{
+  flex:0 0 auto; display:flex; align-items:center; gap:8px; padding:7px 14px;
+  background:color-mix(in srgb, var(--blue) 8%, transparent);
+  border-bottom:1px solid var(--line-soft); font-size:12px; color:var(--ink2);
+}
+.comm-status .spinner{width:13px;height:13px;border-width:2px}
+.comm-status #commStatusText{flex:0 0 auto; font-variant-numeric:tabular-nums}
+.comm-bar{flex:1 1 auto; min-width:40px; height:4px; border-radius:2px; background:var(--line); overflow:hidden}
+.comm-bar i{display:block; height:100%; width:0; background:var(--blue); transition:width .2s}
+.comm-note{
+  flex:0 0 auto; padding:6px 14px; font-size:11.5px; color:var(--ink3);
+  background:var(--soft); border-bottom:1px solid var(--line-soft);
+}
+.comm-alert{flex:0 0 auto; padding:8px 12px 0}
+.comm-fail{
+  border:1px solid rgba(192,57,43,.28); background:rgba(192,57,43,.06); border-radius:12px;
+  padding:12px 14px; font-size:13px; color:var(--ink);
+}
+.comm-fail b{display:block; margin-bottom:3px}
+.comm-fail .why{color:var(--ink2); font-size:12.5px; line-height:1.55; word-break:keep-all}
+.comm-fail-help{margin:7px 0 0; font-size:12px; line-height:1.55; color:var(--ink2); word-break:keep-all}
+.comm-fail-actions{display:flex; gap:7px; margin-top:9px}
+.comm-fail-actions .ghost{padding:7px 12px; font-size:12.5px}
+
+.comm-body{
+  flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch; padding:14px 18px 26px; outline:none;
+}
+.comm-p{
+  margin:0 0 12px; font-family:var(--serif); font-size:15.5px; line-height:1.82;
+  letter-spacing:-.1px; word-break:keep-all; overflow-wrap:anywhere; white-space:pre-line;
+}
+.comm-p.pending{opacity:.48}
+.comm-h{
+  margin:18px 0 8px; padding-bottom:5px; border-bottom:1px solid var(--line-soft);
+  font-family:var(--serif); font-size:16px; font-weight:700; color:var(--blue); line-height:1.4;
+  word-break:keep-all;
+}
+.comm-h:first-child{margin-top:0}
+.comm-h.pending{opacity:.48}
+.comm-loading{
+  display:flex; align-items:center; gap:9px; padding:26px 4px;
+  color:var(--ink2); font-size:13.5px;
+}
+.comm-empty{padding:22px 4px; font-size:14px; line-height:1.75; color:var(--ink2); word-break:keep-all}
+.comm-empty b{display:block; color:var(--ink); font-size:15px; margin-bottom:6px; line-height:1.55}
+.comm-empty p{margin:0 0 6px}
+.comm-empty a{font-weight:600}
+.comm-alt{display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 8px}
+.comm-alt .ghost{padding:8px 13px; font-size:13px}
+.comm-foot{
+  flex:0 0 auto; display:flex; align-items:center; gap:8px;
+  padding:8px 14px calc(8px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line); background:var(--paper);
+  font-size:12px; color:var(--ink3);
+}
+.comm-foot a{color:var(--blue); font-weight:600; text-decoration:none}
+.comm-foot-src{font-size:11px; color:var(--ink3); white-space:nowrap}
+
+@media (max-width:700px){
+  .comm-scrim{display:block}
+  .comm-panel{
+    top:auto; left:0; right:0; bottom:0; width:auto;
+    height:88vh; max-height:88vh; border-radius:18px 18px 0 0;
+    transform:translateY(103%); box-shadow:0 -10px 34px rgba(19,32,51,.28);
+    padding-top:0;
+  }
+  .comm-panel.open{transform:none}
+  body.comm-open{overflow:hidden}
+  .comm-head{border-radius:18px 18px 0 0; min-height:52px}
+  .comm-body{padding:12px 15px 22px}
+}
+@media (max-width:430px){
+  .comm-tabs{padding:7px 10px; gap:3px}
+  .comm-tabs button{font-size:12.5px}
+  .comm-tools{padding:7px 10px; gap:5px}
+  .seg.comm-lang button{padding:6px 8px; font-size:12px}
+  .comm-tool{padding:0 7px; font-size:11.5px}
+  .comm-body{padding:12px 14px 20px}
+  .comm-p{font-size:15.5px}
+}
+
 /* ─────────── 반응형 ─────────── */
 @media (min-width:760px){
   #reader{padding:30px 26px 90px}

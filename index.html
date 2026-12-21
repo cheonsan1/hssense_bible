@@ -12,7 +12,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<link rel="stylesheet" href="./app.css?v=9">
+<link rel="stylesheet" href="./app.css?v=10">
 </head>
 <body>
 <div id="app">
@@ -313,6 +313,48 @@
   </div>
 </section>
 
+<!-- ───────────── 주석 (칼빈 · 카일·델리치 · 매튜 헨리) ───────────── -->
+<div id="commScrim" class="comm-scrim" aria-hidden="true"></div>
+<section id="commPanel" class="comm-panel" aria-hidden="true" role="dialog" aria-label="원문 주석">
+  <div class="comm-head">
+    <div class="comm-head-txt">
+      <div class="comm-title">주석 <span id="commRef">창세기 1장</span></div>
+      <div class="comm-sub" id="commSub">칼빈 주석 · Calvin's Commentaries</div>
+    </div>
+    <button id="commIntro" class="comm-intro" type="button" hidden>서론</button>
+    <button id="commClose" class="icon-btn close" type="button" aria-label="주석 닫기">
+      <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="comm-tabs" id="commTabs" role="tablist" aria-label="주석 선택">
+    <button type="button" role="tab" data-c="calvin" class="on" aria-selected="true">칼빈</button>
+    <button type="button" role="tab" data-c="kd" aria-selected="false">카일·델리치</button>
+    <button type="button" role="tab" data-c="mh" aria-selected="false">매튜 헨리</button>
+  </div>
+  <div class="comm-tools">
+    <div class="seg comm-lang" id="commLang" role="group" aria-label="주석 언어">
+      <button type="button" data-lang="en" class="on" aria-pressed="true">원문</button>
+      <button type="button" data-lang="ko" aria-pressed="false">한글 번역</button>
+    </div>
+    <span class="grow"></span>
+    <button id="commGoogle" class="comm-tool" type="button" aria-label="지금 주석의 앞부분을 구글 번역 페이지에서 열기">구글 번역으로 열기 ↗</button>
+    <button id="commCopy" class="comm-tool" type="button" aria-label="지금 보이는 주석 복사">복사</button>
+  </div>
+  <div id="commStatus" class="comm-status" hidden>
+    <span class="spinner"></span>
+    <span id="commStatusText">한글 번역 중…</span>
+    <span class="comm-bar"><i id="commBar"></i></span>
+  </div>
+  <div id="commNote" class="comm-note" hidden></div>
+  <div id="commAlert" class="comm-alert" hidden></div>
+  <div id="commBody" class="comm-body" tabindex="-1"></div>
+  <div class="comm-foot">
+    <a href="https://cheonsan1.github.io/commentary-extractor/?lang=ko" target="_blank" rel="noopener">commentary-extractor에서 열기 ↗</a>
+    <span class="grow"></span>
+    <span class="comm-foot-src">실시간 불러오기 · 용량 0</span>
+  </div>
+</section>
+
 <!-- ───────────── 앱 설치 안내 ───────────── -->
 <section id="installSheet" class="sheet" aria-hidden="true" role="dialog" aria-label="앱 설치 안내">
   <div class="sheet-card">
@@ -355,11 +397,12 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="./data/books.js?v=9"></script>
-<script src="./data/hymns.js?v=9"></script>
-<script src="./js/store.js?v=9"></script>
-<script src="./js/api.js?v=9"></script>
-<script src="./js/app.js?v=9"></script>
-<script src="./js/hymn.js?v=9"></script>
+<script src="./data/books.js?v=10"></script>
+<script src="./data/hymns.js?v=10"></script>
+<script src="./js/store.js?v=10"></script>
+<script src="./js/api.js?v=10"></script>
+<script src="./js/app.js?v=10"></script>
+<script src="./js/hymn.js?v=10"></script>
+<script src="./js/commentary.js?v=10"></script>
 </body>
 </html>

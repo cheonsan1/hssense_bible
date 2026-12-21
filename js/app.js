@@ -177,6 +177,7 @@
     lastHeading = '';
     if (chapterChanged) PLAYER.onNavigate(code, chap);   // 낭독 중에 다른 장으로 넘어가면 플레이어도 따라간다
     updateChrome();
+    try { if (window.CB_COMMENTARY && window.CB_COMMENTARY.onNavigate) window.CB_COMMENTARY.onNavigate(S.book, S.chap); } catch (e) {}
     renderSkeleton();
     loadAll(token);
     if (S.verse) scrollToVerse(S.verse, true);
@@ -238,6 +239,16 @@
       PLAYER.open(S.book, S.chap, S.verse || 1);
     });
     meta.appendChild(listen);
+    var commOpen = !!(window.CB_COMMENTARY && window.CB_COMMENTARY.isOpen && window.CB_COMMENTARY.isOpen());
+    var commBtn = el('button', 'listen-chip comm-chip' + (commOpen ? ' on' : ''));
+    commBtn.id = 'btnCommentary';
+    commBtn.type = 'button';
+    commBtn.setAttribute('aria-label', '이 장의 원문 주석 보기 — 칼빈 · 카일·델리치 · 매튜 헨리');
+    commBtn.setAttribute('aria-expanded', commOpen ? 'true' : 'false');
+    commBtn.innerHTML = '<svg viewBox="0 0 24 24" class="ic tiny" aria-hidden="true">' +
+      '<path d="M4 5.5c2.7 0 5.5.5 8 1.9 2.5-1.4 5.3-1.9 8-1.9V19c-2.7 0-5.5.5-8 1.9-2.5-1.4-5.3-1.9-8-1.9V5.5z"/><path d="M12 7.4V21"/></svg>' +
+      '<span>주석</span>';
+    meta.appendChild(commBtn);
     head.appendChild(meta);
 
     var vl = $('verseList');
