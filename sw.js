@@ -5,7 +5,7 @@
  * 같은 도메인의 주석 데이터(/commentary-extractor/data/...)도 건드리지 않는다 —
  * 주석은 js/commentary.js 가 IndexedDB('cb-commentary')에 직접 보관한다.
  */
-var V = '10';
+var V = '11';
 var CACHE = 'cb-shell-v' + V;
 var ASSETS = [
   './',
