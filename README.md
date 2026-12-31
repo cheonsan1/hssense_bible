@@ -35,7 +35,9 @@ IndexedDB(`cb-bible` / `chapters`)에 저장하고, 같은 장은 다시 요청�
 | 새한글성경 (2024) | 대한성서공회 성경플랫폼 `bible.bskorea.or.kr/bible/NKT/{책}.{장}` | `r.jina.ai` 경유(Angular 화면을 렌더해 받음) |
 | 개역한글 | bolls.life `get-text/KRV` | JSON 직접 호출(CORS 허용) |
 | ESV | Bible Hub `/esv/{book}/{chap}.htm` | `r.jina.ai` 경유 |
-| 원어 BHS · NA28 | 독일성서공회 `die-bibel.de/en/bible/{BHS\|NA28}/{USFM}.{chap}` | `r.jina.ai` 경유(직접 호출은 403) |
+| 태국어 표준역 THSV11 | bible.com / YouVersion `bible.com/bible/174/{USFM}.{chap}.THSV11` | `r.jina.ai` 경유(직접 호출은 403) |
+| 원어 BHS | catholiclibrary.org `bible/view?chunk.id=…&docId={책}.bhs.html` → 막힌 곳은 bolls.life `get-text/WLC` | `r.jina.ai` 경유 / WLC 는 JSON 직접 호출 |
+| 원어 NA28 | bolls.life `get-text/NA28/{40~66}/{chap}/` | JSON 직접 호출(CORS 허용) |
 
 `r.jina.ai` 무료 한도(분당 20회)를 넘지 않도록 요청을 한 줄로 세우고 3.2초 간격을 둡니다.
 그래서 3단 대조를 처음 열 때는 역본마다 차례로 채워집니다(이미 읽은 장은 즉시).
@@ -45,9 +47,17 @@ IndexedDB(`cb-bible` / `chapters`)에 저장하고, 같은 장은 다시 요청�
 묶고, 문단·시가 줄 경계에는 공백을 넣어 두 단어가 붙지 않게 했습니다
 (`js/api.js` `parseBskNew`).
 
-파싱은 `work/tongdok/app/app.js`(대한성서공회·Bible Hub, 각주 제거)와
-`cheonsan1/cheonsanoffice`의 `apps/shell/src/renderer/src/bible/bible-parse.ts`
-(die-bibel `span.verse[id^=VER.]`, 히브리어 RTL·헬라어 LTR) 방식을 그대로 따랐습니다.
+파싱은 `work/tongdok/app/app.js`(대한성서공회·Bible Hub, 각주 제거) 방식을 따르고,
+BHS(catholiclibrary.org `span.verseref[verseID]` · WLC JSON) · NA28(bolls.life JSON) ·
+THSV11(bible.com `data-usfm`, 한 절이 여러 줄(q1/q2)로 나뉨, 각주·관주 제외)은 `js/api.js` 에서 파싱합니다.
+
+- **BHS 소스**: catholiclibrary.org 의 BHS 를 먼저 쓰고, 그 사이트에서 본문이 비거나 잘못 나오는
+  곳(전도서 · 아가 · 말라기 — 어느 장을 열어도 같은 장만 돌려줌 — 과 빠져 있는 2대하 36장)은
+  bolls.life 의 WLC 로 대신 받습니다.
+- **BHS 장·절 번호**: 히브리어 원문의 장·절 번호를 한국어(개신교) 번호에 맞춰 보여 줍니다
+  (`BHS_MAP`; Copenhagen Alliance versification-specification `eng → org`, CC BY-SA 4.0).
+  시편 표제처럼 한국어 성경에서 번호가 없는 절은 화면에 넣지 않습니다.
+- **NA28**: bolls.life 본문의 비평 기호(`<sup>⸀</sup>` 등)는 빼고, 단어를 묶는 대괄호 `[ ]`는 그대로 둡니다.
 
 ## 낭독 (AI 성우 MP3 + 기기 음성)
 
@@ -159,7 +169,7 @@ NA28 로딩, 3단/2단 정렬, 메모·형광펜·백업/복원, 검색(내 기�
 - 메모·형광펜·설정은 이 기기의 브라우저 저장소(localStorage)에 있습니다. 기기를 바꾸거나
   앱 데이터를 지우면 사라지므로 JSON 백업을 권합니다.
 - 파일을 고쳐 다시 올릴 때는 `sw.js`의 `CACHE` 이름(`cb-shell-v9` → `v10` …)과 `index.html`의
-  `?v=` 쿼리(`?v=9` → `?v=10`)를 함께 올려야 이미 설치한 사람이 새 화면을 받습니다. 지금은 `v10`(주석 추가).
-- 성경 본문 저작권은 각 출판사(대한성서공회·독일성서공회·Crossway 등)에 있습니다.
+  `?v=` 쿼리(`?v=9` → `?v=10`)를 함께 올려야 이미 설치한 사람이 새 화면을 받습니다. 지금은 `v12`(BHS·NA28 대체 경로, 태국어 표준역 THSV11 추가).
+- 성경 본문 저작권은 각 출판사(대한성서공회·Thailand Bible Society·Crossway 등)에 있습니다.
   개인 묵상용으로 읽고, 본문을 대량으로 복제·배포하지 않습니다.
 - 앱 아이콘·글꼴은 기기 기본 글꼴을 사용합니다(Noto Serif CJK가 있으면 명조로 보입니다).

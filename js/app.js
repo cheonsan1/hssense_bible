@@ -1953,7 +1953,7 @@
     var wrap = $('verList');
     wrap.innerHTML = '';
     var defs = [
-      { k: 'GAE' }, { k: 'SAENEW' }, { k: 'NKT' }, { k: 'COGNEW' }, { k: 'HAN' }, { k: 'ESV' },
+      { k: 'GAE' }, { k: 'SAENEW' }, { k: 'NKT' }, { k: 'COGNEW' }, { k: 'HAN' }, { k: 'ESV' }, { k: 'THSV11' },
       { k: 'ORIG', name: '원어 (구약 BHS / 신약 NA28 자동)' },
       { k: 'BHS', sub: true }, { k: 'NA28', sub: true }
     ];
@@ -1965,6 +1965,7 @@
       item.appendChild(dot);
       item.appendChild(el('span', 'vn', d.name || meta.name));
       if (d.k === 'ESV') item.appendChild(el('span', 'vd', '영어'));
+      if (d.k === 'THSV11') item.appendChild(el('span', 'vd', '태국어'));
       if (d.sub) item.appendChild(el('span', 'vd', '개별 선택'));
       var idx = tempVersions.indexOf(d.k);
       var on = idx >= 0;
